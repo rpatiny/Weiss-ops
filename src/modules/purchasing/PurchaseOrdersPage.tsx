@@ -119,7 +119,7 @@ export function PurchaseOrdersPage() {
               </Button>
             )}
             {allowed('requisition.create') && (
-              <Button variant="primary" icon={FilePlus2} onClick={() => setWizard(true)}>
+              <Button variant="primary" icon={FilePlus2} onClick={() => setWizard(true)} data-tour="new-requisition">
                 {t('process.req.newButton')}
               </Button>
             )}
@@ -132,7 +132,7 @@ export function PurchaseOrdersPage() {
         }
       />
 
-      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3">
+      <div className="mb-6 grid grid-cols-3 gap-2 sm:gap-3" data-tour="purchasing-kpis">
         <StatCard label={t('process.kpi.awaitingQuote')} value={kpi.awaitingQuote} icon={FileInput} tone={kpi.awaitingQuote ? 'info' : 'default'} hint={t('process.kpi.awaitingQuoteHint')} onClick={() => goStage('quoting')} />
         <StatCard label={t('process.kpi.awaitingPO')} value={kpi.awaitingPO} icon={FileCheck2} tone={kpi.awaitingPO ? 'warning' : 'default'} hint={t('process.kpi.awaitingPOHint')} onClick={() => goStage('quoted')} />
         <StatCard label={t('process.kpi.awaitingGR')} value={kpi.pendingGR} icon={PackageCheck} tone={kpi.lateGR ? 'danger' : 'default'} hint={t('process.kpi.awaitingGRHint', { late: kpi.lateGR })} onClick={() => setTab('receiving')} />

@@ -202,7 +202,7 @@ export function GanttChart(props: Props) {
     : false;
 
   return (
-    <div className="card overflow-x-auto" style={{ cursor: drag?.moved ? (drag.mode === 'move' ? 'grabbing' : 'ew-resize') : undefined }}>
+    <div className="card overflow-x-auto" data-tour="gantt" style={{ cursor: drag?.moved ? (drag.mode === 'move' ? 'grabbing' : 'ew-resize') : undefined }}>
       <div style={{ width: NAME_W + total }} className={cn(drag?.moved && 'select-none')}>
         {/* Cabeçalho */}
         <div className="sticky top-0 z-20 flex border-b border-slate-200 bg-slate-50 dark:border-slate-800 dark:bg-slate-900">

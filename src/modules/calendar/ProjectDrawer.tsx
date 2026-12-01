@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Drawer } from '@/components/ui/Drawer';
 import { Field, Input, Select, Textarea } from '@/components/ui/Field';
 import { ConfirmDialog } from '@/components/ui/Modal';
-import { ProtectedInput } from '@/components/ui/ProtectedInput';
+import { ProtectedGroup, ProtectedInput, ProtectedUnlockButton } from '@/components/ui/ProtectedInput';
 import { deliveryAddressOf, findClientByName, formatAddress } from '@/domain/clients';
 import { DeliverTo } from '@/modules/customers/CustomersPage';
 import { APP_CONFIG } from '@/lib/config';
@@ -228,7 +228,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
   ];
 
   return (
-    <>
+    <ProtectedGroup resetKey={`${project?.id ?? 'new'}-${open}`}>
       <Drawer
         open={open}
         onClose={onClose}
@@ -253,6 +253,8 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                   {t('common.delete')}
                 </Button>
               )}
+              {/* Um botão só para destravar todos os dados-chave (nº, cliente, spindle, PO, cotação). */}
+              {project && <ProtectedUnlockButton />}
               <Button onClick={onClose}>{t('common.cancel')}</Button>
               <Button variant="primary" icon={Save} type="submit" form="project-form">
                 {project ? t('calendar.project.submitSave') : t('calendar.project.submitCreate')}
@@ -512,7 +514,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
         onConfirm={remove}
         onCancel={() => setConfirmDelete(false)}
       />
-    </>
+    </ProtectedGroup>
   );
 }
 

@@ -438,6 +438,14 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
   na tela até entrar), F alterna, cursor some após 3 s parado, Wake Lock mantém a tela acesa. `index.html` injeta
   `public/tv.webmanifest` (display fullscreen, landscape) em `#/tv` — instalar a página como app abre sem barra; demais
   rotas usam `public/app.webmanifest` (standalone).
+- **Tour guiado / Help (01/12/2026)** (`components/tour/Tour.tsx`): interruptor **Help** no topo de todas as telas (`HelpToggle`,
+  também "Guided tour" no rodapé do menu) liga/desliga 12 cartões flutuantes que seguem o fluxo (chegada → etapas → card → agenda →
+  ponto/QR → cotação/aprovação → compras → logística → produção). Cada passo navega para a tela e destaca `[data-tour="…"]` (recorte
+  escuro + anel); sem o elemento (perfil/celular) o cartão fica no centro com o mesmo texto. Celular: cartão como folha embaixo. Setas ←/→,
+  Esc fecha. Textos em `tour.steps.*` (en/pt/de). Para um novo passo: `data-tour` no elemento + entrada em `STEPS` + textos.
+- **Ficha do projeto: um botão para destravar** (`ProtectedGroup` / `ProtectedUnlockButton` em `ProtectedInput.tsx`): dentro do grupo os
+  campos travados não têm botão próprio; "Edit locked fields" no rodapé pede UMA confirmação e libera todos (nº, cliente, spindle, PO do
+  cliente, cotação); "Lock again" trava de novo. Outras telas (spindle, cliente) seguem com o botão por campo.
 - **Navegação** (`components/layout/nav.ts`): menu em seções por prioridade do perfil (`navSections`) — **Operations**
   (Schedule & Routes, Projects, Workshop hours) · **Purchasing** (Purchase Orders, Shop floor requests, Extensions) ·
   **Finance** (Financial Hub). Logística vê Purchasing primeiro e entra em `/purchase-orders` (`homeRoute`, aplicado no login

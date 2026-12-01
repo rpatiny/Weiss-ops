@@ -80,7 +80,7 @@ export function TimesheetPage() {
         }
       />
       {/* QR do chão de fábrica sempre à mão (marcar horas + pedir material) — sem abrir Settings. */}
-      <div className="mb-4">
+      <div className="mb-4" data-tour="shop-qr">
         <QrTab compact />
       </div>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">

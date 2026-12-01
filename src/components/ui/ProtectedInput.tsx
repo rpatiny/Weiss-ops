@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState, type InputHTMLAttributes } from 'react';
-import { Lock, Pencil } from 'lucide-react';
+import { createContext, useContext, useEffect, useRef, useState, type InputHTMLAttributes, type ReactNode } from 'react';
+import { Lock, LockOpen, Pencil } from 'lucide-react';
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { Button } from './Button';
@@ -20,14 +20,61 @@ type Props = InputHTMLAttributes<HTMLInputElement> & {
  * Campo de dado-chave (nº de série, cliente, nº do projeto): em registros salvos fica travado com cadeado;
  * o botão "Edit" pede confirmação ("Are you sure?") antes de liberar a edição.
  */
+/**
+ * Grupo de campos travados (ex.: ficha do projeto): os campos ficam sem botão próprio e UM botão
+ * ("Edit locked fields", `ProtectedUnlockButton`) pede uma confirmação e libera todos de uma vez.
+ */
+const GroupCtx = createContext<{ unlocked: boolean; ask: () => void; relock: () => void } | null>(null);
+
+export function ProtectedGroup({ resetKey, children }: { resetKey?: unknown; children: ReactNode }) {
+  const { t } = useI18n();
+  const [unlocked, setUnlocked] = useState(false);
+  const [asking, setAsking] = useState(false);
+  useEffect(() => setUnlocked(false), [resetKey]);
+  return (
+    <GroupCtx.Provider value={{ unlocked, ask: () => setAsking(true), relock: () => setUnlocked(false) }}>
+      {children}
+      <ConfirmDialog
+        open={asking}
+        danger={false}
+        title={t('protected.groupTitle')}
+        message={t('protected.groupMessage')}
+        confirmLabel={t('protected.confirm')}
+        onCancel={() => setAsking(false)}
+        onConfirm={() => {
+          setAsking(false);
+          setUnlocked(true);
+        }}
+      />
+    </GroupCtx.Provider>
+  );
+}
+
+/** Botão único do grupo: "Edit locked fields" (travado) ou "Lock again" (liberado). */
+export function ProtectedUnlockButton({ className }: { className?: string }) {
+  const { t } = useI18n();
+  const g = useContext(GroupCtx);
+  if (!g) return null;
+  return g.unlocked ? (
+    <Button variant="ghost" icon={Lock} className={className} onClick={g.relock}>
+      {t('protected.relock')}
+    </Button>
+  ) : (
+    <Button icon={LockOpen} className={className} onClick={g.ask}>
+      {t('protected.editAll')}
+    </Button>
+  );
+}
+
 export function ProtectedInput({ protect, fieldLabel, resetKey, className, ...rest }: Props) {
   const { t } = useI18n();
+  const group = useContext(GroupCtx);
   const [unlocked, setUnlocked] = useState(false);
   const [asking, setAsking] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => setUnlocked(false), [protect, resetKey]);
 
-  const locked = protect && !unlocked;
+  const locked = protect && !(group ? group.unlocked : unlocked);
   return (
     <div className="flex gap-2">
       <div className="relative min-w-0 flex-1">
@@ -40,7 +87,7 @@ export function ProtectedInput({ protect, fieldLabel, resetKey, className, ...re
         />
         {locked && <Lock className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" aria-hidden />}
       </div>
-      {locked && (
+      {locked && !group && (
         <Button icon={Pencil} onClick={() => setAsking(true)} aria-label={t('protected.editAria', { field: fieldLabel })}>
           {t('common.edit')}
         </Button>

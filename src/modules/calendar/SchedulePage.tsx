@@ -429,7 +429,7 @@ function ProjectTray({ items }: { items: Assignable[] }) {
   const q = query.trim().toLowerCase();
   const list = items.filter(({ p }) => !q || `${p.projectNumber} ${p.customer} ${p.description}`.toLowerCase().includes(q));
   return (
-    <section className="card mb-3 p-3">
+    <section className="card mb-3 p-3" data-tour="project-tray">
       <div className="flex flex-wrap items-center gap-2">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
           {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}

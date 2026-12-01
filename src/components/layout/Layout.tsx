@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { Languages, LogOut, Menu, Moon, Sun, X, RotateCw, Smartphone } from 'lucide-react';
+import { Compass, Languages, LogOut, Menu, Moon, Sun, X, RotateCw, Smartphone } from 'lucide-react';
+import { HelpToggle, startTour, TourOverlay } from '@/components/tour/Tour';
 import { logout, useCurrentUser } from '@/app/session';
 import { enumLabel } from '@/domain/labels';
 import { usePendingCounts, usePendingExtensions, usePendingShopfloor, usePendingCustomerUpdates, useRequesterExtensionUpdates, useRequesterRejections, useRequesterUpdates } from './usePendingCounts';
@@ -145,6 +146,16 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
           <NavLink key={item.path} item={item} active={path === item.path} onNavigate={onNavigate} />
         ))}
         <button
+          onClick={() => {
+            onNavigate();
+            startTour();
+          }}
+          className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-slate-100"
+        >
+          <Compass className="size-[18px]" />
+          {t('tour.start')}
+        </button>
+        <button
           onClick={toggle}
           className="flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 transition-colors hover:bg-slate-800/60 hover:text-slate-100"
         >
@@ -240,12 +251,17 @@ export function Layout({ children }: { children: ReactNode }) {
       <main className="lg:pl-64">
         <DisclaimerStrip />
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6 lg:px-8">
+          {/* Ajuda (tour guiado): interruptor no topo de todas as telas */}
+          <div className="mb-3 flex justify-end">
+            <HelpToggle />
+          </div>
           <LocalModeBanner />
           <EmptyCloudBanner />
           {children}
         </div>
       </main>
       <BuildInfo />
+      <TourOverlay />
     </div>
   );
 }

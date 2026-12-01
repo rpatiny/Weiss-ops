@@ -110,7 +110,7 @@ export function ByProjectTab({ onEditEntry, filter, setFilter, actions }: { onEd
       {rows.length === 0 ? (
         <EmptyState icon={Clock3} title={t('timesheet.byProject.empty')} />
       ) : (
-        <ul className="space-y-3">
+        <ul className="space-y-3" data-tour="hours-by-project">
           {rows.map((r) => (
             <ProjectRow key={r.p.id} r={r} emp={emp} expanded={open === r.p.id} onToggle={() => setOpen(open === r.p.id ? null : r.p.id)} onEditEntry={onEditEntry} />
           ))}

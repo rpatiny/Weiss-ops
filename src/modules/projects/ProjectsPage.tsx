@@ -132,7 +132,7 @@ export function ProjectsPage() {
               <Button icon={Plus} onClick={() => setDrawer({})}>
                 {t('calendar.newProject')}
               </Button>
-              <Button variant="primary" icon={PackageOpen} onClick={() => setReceiving(true)}>
+              <Button variant="primary" icon={PackageOpen} onClick={() => setReceiving(true)} data-tour="receive-unit">
                 {t('intake.title')}
               </Button>
             </>
@@ -170,7 +170,7 @@ export function ProjectsPage() {
       </div>
 
       {/* Etapas do serviço: onde cada unidade está (clique filtra). */}
-      <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={t('projects.stages')}>
+      <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={t('projects.stages')} data-tour="stage-chips">
         {(['all', ...JOB_STAGES, 'declined'] as const).map((s) => {
           const count = s === 'all' ? [...stageCounts.values()].reduce((a, b) => a + b, 0) : (stageCounts.get(s) ?? 0);
           if (s === 'declined' && !count) return null;
@@ -231,7 +231,7 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
   const MAX_PENDING = 4;
 
   return (
-    <article className="card flex flex-col overflow-hidden">
+    <article className="card flex flex-col overflow-hidden" data-tour="project-card">
       <div className="h-1.5" style={{ backgroundColor: project.color }} aria-hidden />
       <div className="flex flex-1 flex-col gap-4 p-5">
         {/* Cabeçalho */}
