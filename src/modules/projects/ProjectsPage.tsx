@@ -203,14 +203,16 @@ function ProjectCard({ d, job, onOpen }: { d: ProjectDossier; job: JobProgress; 
         {/* Fatos principais */}
         <dl className="grid gap-3 sm:grid-cols-2">
           <Fact icon={FileText} label={t('projects.quote')}>
-            {spindle?.quoteNumber ? (
+            {d.quote ? (
               <>
-                <span className="font-mono">{spindle.quoteNumber}</span>
-                {spindle.quoteDate && <> · {formatDate(spindle.quoteDate)}</>}
-                {spindle.quotedValue > 0 && <> · <span className="font-semibold tabular-nums">{formatCurrency(spindle.quotedValue)}</span></>}
-                <div className="mt-1">
-                  <StatusBadge kind="quoteStatus" value={spindle.quoteStatus} />
-                </div>
+                <span className="font-mono">{d.quote.number}</span>
+                {d.quote.date && <> · {formatDate(d.quote.date)}</>}
+                {!!d.quote.value && <> · <span className="font-semibold tabular-nums">{formatCurrency(d.quote.value)}</span></>}
+                {d.quote.status && (
+                  <div className="mt-1">
+                    <StatusBadge kind="quoteStatus" value={d.quote.status} />
+                  </div>
+                )}
               </>
             ) : (
               <Muted>{t('projects.noQuote')}</Muted>

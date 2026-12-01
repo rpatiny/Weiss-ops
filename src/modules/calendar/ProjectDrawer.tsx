@@ -375,6 +375,45 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                 {t('calendar.project.forecastTotal', { h: forecastPhases.reduce((s, ph) => s + (draft.phaseForecast?.[ph.id] ?? 0), 0) })}
               </p>
             </fieldset>
+            {/* Cotação DO PROJETO (cada projeto tem a sua). Salva fica travada (editar = confirmação). */}
+            <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
+              <legend className="px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t('calendar.project.quoteTitle')}</legend>
+              <p className="-mt-1 text-xs text-slate-500">{t('calendar.project.quoteHint')}</p>
+              <div className="grid gap-3 sm:grid-cols-4">
+                <Field label={t('calendar.project.quoteNumber')}>
+                  {(id) => <ProtectedInput protect={!!project?.quoteRef} resetKey={project?.id} fieldLabel={t('calendar.project.quoteNumber')} id={id} name="quoteRef" className="font-mono" autoComplete="off" placeholder="QUO-…" value={draft.quoteRef ?? ''} onChange={(e) => set('quoteRef', e.target.value)} />}
+                </Field>
+                <Field label={t('calendar.project.quoteDate')}>
+                  {(id) => <Input id={id} type="date" value={draft.quoteDate ?? ''} onChange={(e) => set('quoteDate', e.target.value || undefined)} />}
+                </Field>
+                <Field label={t('calendar.project.quoteValue', { currency: APP_CONFIG.currency })}>
+                  {(id) => (
+                    <ProtectedInput
+                      protect={project?.quoteValue !== undefined}
+                      resetKey={project?.id}
+                      fieldLabel={t('calendar.project.quoteValue', { currency: APP_CONFIG.currency })}
+                      id={id}
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      className="text-right tabular-nums"
+                      value={draft.quoteValue ?? ''}
+                      onChange={(e) => set('quoteValue', e.target.value === '' ? undefined : Number(e.target.value))}
+                    />
+                  )}
+                </Field>
+                <Field label={t('calendar.project.quoteStatus')}>
+                  {(id) => (
+                    <Select
+                      id={id}
+                      value={draft.quoteStatus ?? ''}
+                      onChange={(v) => set('quoteStatus', (v || undefined) as ProjectDraft['quoteStatus'])}
+                      options={[{ value: '', label: '—' }, ...enumOptions(t, 'quoteStatus')]}
+                    />
+                  )}
+                </Field>
+              </div>
+            </fieldset>
             {/* PO do cliente: UMA por projeto. Número, data e valor travados — editar exige confirmação. */}
             <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
               <legend className="px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t('calendar.project.customerPoTitle')}</legend>

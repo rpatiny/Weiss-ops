@@ -224,6 +224,11 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
     por datalist; códigos antigos `bench_repair`… viram o texto em inglês na migração de `ensureDefaults` e `serviceTypeLabel` exibe
     qualquer código restante). **Endereço em campos**: `address` (rua) + `postcode` + `city` + `country` (preenchidos pelo endereço de
     ENTREGA do cliente); **sem link do Maps** na ficha. Excel: colunas Postcode/City/Country/Forecast hours.
+  - **Cotação DO PROJETO (01/12/2026)** — cada projeto tem a sua (não vem do spindle): `Project.quoteRef/quoteDate/quoteValue/quoteStatus`,
+    seção "Quotation" na ficha (nº e valor travados depois de salvos — editar com confirmação). `projectQuote(project)` alimenta o card de
+    Projects, a linha do tempo, a busca e o Excel (Schedule: Quote no./date/value/status). Migração única: a cotação do spindle é copiada
+    para o projeto ligado se o spindle tiver UM projeto só (`quoteMigrated`). ⚠️ O Hub Financeiro (taxa de aprovação, carteira) ainda
+    usa as cotações dos spindles.
   - **Horas previstas por fase** (`Project.phaseForecast`, horas por id de fase; campo numérico por fase ativa na ficha, opcional, com
     total). `forecastLevel` (até 75% ok · 75–90% âmbar · 90–100% laranja · >100% vermelho) + `ForecastMeter` ("3h20 / 4h00", barra,
     "faltam"/"+x acima") em Workshop hours → By project (cada fase e o total) e no card de Projects (chips coloridos por fase + total).

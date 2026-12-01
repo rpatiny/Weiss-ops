@@ -14,8 +14,7 @@ import type {
   PurchaseOrder,
   PurchaseRequisition,
   RequisitionStatus,
-  SpindleUnit,
-} from '@/types/models';
+  SpindleUnit, QuoteStatus } from '@/types/models';
 
 export type ProductionPhase = 'unscheduled' | 'scheduled' | 'in_production' | 'finished';
 
@@ -44,6 +43,8 @@ export interface ProjectDossier {
   spindle?: SpindleUnit;
   /** PO do cliente — uma por projeto (campos do próprio projeto). */
   customerPO?: { number: string; date?: string; value?: number };
+  /** Cotação do projeto (cada projeto tem a sua). */
+  quote?: ProjectQuote;
   assignments: ProjectAssignment[];
   team: Employee[];
   start?: string;
@@ -55,6 +56,19 @@ export interface ProjectDossier {
   purchasePOs: PurchaseOrder[];
   readiness: ProjectReadiness;
   timeline: TimelineEvent[];
+}
+
+export interface ProjectQuote {
+  number: string;
+  date?: string;
+  value?: number;
+  status?: QuoteStatus;
+}
+
+/** Cotação do projeto — individual por projeto (lançada na ficha do projeto). */
+export function projectQuote(project: Project): ProjectQuote | undefined {
+  if (!project.quoteRef?.trim()) return undefined;
+  return { number: project.quoteRef.trim(), date: project.quoteDate, value: project.quoteValue, status: project.quoteStatus };
 }
 
 export interface DossierContext {
@@ -109,8 +123,9 @@ export function buildDossier(project: Project, ctx: DossierContext, today = toda
   const push = (date: string | undefined, kind: TimelineKind, ref: string, amount?: number) => date && ev.push({ date, kind, ref, amount, planned: date > today });
   if (spindle) {
     push(spindle.receivedDate, 'received', `${spindle.manufacturer} ${spindle.model} · ${spindle.serialNumber}`);
-    push(spindle.quoteDate, 'quote', spindle.quoteNumber, spindle.quotedValue || undefined);
   }
+  const quote = projectQuote(project);
+  if (quote) push(quote.date, 'quote', quote.number, quote.value);
   if (customerPO) push(customerPO.date, 'customer_po', customerPO.number, customerPO.value);
   for (const r of reqs) push(r.requestedAt, 'requisition', r.number);
   for (const po of purchasePOs) push(po.orderDate, 'purchase_po', `${po.poNumber} · ${po.customerOrVendor}`, poTotal(po));
@@ -133,6 +148,7 @@ export function buildDossier(project: Project, ctx: DossierContext, today = toda
     project,
     spindle,
     customerPO,
+    quote,
     assignments,
     team,
     start,
@@ -155,7 +171,7 @@ export function dossierSearchText(d: ProjectDossier): string {
     d.project.description,
     d.spindle?.serialNumber,
     d.spindle?.model,
-    d.spindle?.quoteNumber,
+    d.project.quoteRef,
     d.customerPO?.number,
     d.project.customerPoRef,
     d.project.spindleRef,

@@ -69,6 +69,10 @@ export function buildWorkbookSheets(data: AppDatabase): Record<string, Record<st
           'Customer PO date': p?.customerPoDate ? d(p.customerPoDate) : '',
           'Customer PO value': p?.customerPoValue ?? '',
           'Spindle / motor': p ? projectSpindleRef(p, sp) : '',
+          'Quote no.': p?.quoteRef ?? '',
+          'Quote date': p?.quoteDate ? d(p.quoteDate) : '',
+          'Quote value': p?.quoteValue ?? '',
+          'Quote status': p?.quoteStatus ? label(`enums.quoteStatus.${p.quoteStatus}`) : '',
         };
       })
       .sort((x, y) => String(x['Project no.']).localeCompare(String(y['Project no.']))),

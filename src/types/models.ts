@@ -121,6 +121,13 @@ export interface Project {
   /** PO do cliente — UMA por projeto (número em `customerPoRef`): data e valor. Editar exige confirmação. */
   customerPoDate?: ISODate;
   customerPoValue?: number;
+  /** Cotação DO PROJETO (cada projeto tem a sua; não vem do spindle). */
+  quoteRef?: string;
+  quoteDate?: ISODate;
+  quoteValue?: number;
+  quoteStatus?: QuoteStatus;
+  /** Cotação já copiada do spindle uma vez (migração). */
+  quoteMigrated?: boolean;
 }
 
 /**

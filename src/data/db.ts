@@ -360,6 +360,15 @@ export const db = {
       for (const p of repos.projects.getAll()) if (p.status === 'completed' && p.archived === undefined) repos.projects.update(p.id, { archived: true, archivedAt: new Date().toISOString() });
       // Pedidos de compra antigos: fornecedores por item vêm do catálogo (cotação válida vira preço) e da PO já registrada.
       migrateRequisitionSuppliers();
+      // Cotação passou a ser DO PROJETO: copia uma vez a cotação do spindle para o projeto ligado (só se o spindle tem um único
+      // projeto e o projeto ainda não tem cotação). `quoteMigrated` evita repetir depois que o usuário apagar.
+      for (const sp of repos.spindles.getAll()) {
+        if (!sp.quoteNumber?.trim()) continue;
+        const linked = repos.projects.getAll().filter((p) => p.spindleId === sp.id);
+        const only = linked.length === 1 ? linked[0]! : undefined;
+        if (only && !only.quoteRef && !only.quoteMigrated)
+          repos.projects.update(only.id, { quoteRef: sp.quoteNumber, quoteDate: sp.quoteDate, quoteValue: sp.quotedValue || undefined, quoteStatus: sp.quoteStatus, quoteMigrated: true });
+      }
       // Tipo de serviço virou texto livre: códigos antigos (bench_repair…) passam a ser o texto em inglês.
       for (const p of repos.projects.getAll()) {
         const text = SERVICE_TYPE_TEXT[p.serviceType];
