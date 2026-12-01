@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { AlertTriangle, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, FolderKanban, Package, Palmtree, Plus, Users, X, Tv } from 'lucide-react';
+import { AlertTriangle, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, FolderKanban, GripVertical, Package, Palmtree, Plus, Search, Users, X, Tv } from 'lucide-react';
 import { clearParams, useRoute } from '@/app/router';
 import { useCan } from '@/app/session';
 import { Button } from '@/components/ui/Button';
@@ -25,12 +25,14 @@ import {
 import { useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
 import { useIsMobile } from '@/lib/useMediaQuery';
-import { businessDaysBetween, rangesOverlap, todayISO } from '@/lib/dates';
+import { addBusinessDays, businessDaysBetween, rangesOverlap, snapForward, todayISO } from '@/lib/dates';
 import { formatDate, formatDateRange, formatMonthYear } from '@/lib/format';
 import { usePersistentState } from '@/lib/usePersistentState';
 import type { Absence } from '@/types/models';
 import { AbsenceDrawer } from './AbsenceDrawer';
-import { GanttChart, type DragResult } from './GanttChart';
+import { GanttChart, PROJECT_DND_TYPE, type DragResult } from './GanttChart';
+import { Modal } from '@/components/ui/Modal';
+import type { Project } from '@/types/models';
 import { ProjectDrawer, type ProjectTab } from './ProjectDrawer';
 
 const VIEWS: ScheduleView[] = ['week', 'biweekly', 'month'];
@@ -158,6 +160,44 @@ export function SchedulePage() {
     return s + (m ? m.toBuy + m.ordered : 0);
   }, 0);
   const awayToday = absences.filter((x) => x.startDate <= today && x.endDate >= today).length;
+
+  // ───── Projeto EXISTENTE → colaborador (arrastar da faixa ou escolher ao clicar num dia vazio) ─────
+  /** Cria a alocação a partir do dia escolhido: até 5 dias úteis, encurtando se bater em férias/outro projeto/outra pessoa. */
+  const assignExisting = (projectId: string, employeeId: string, date: string) => {
+    const p = projectsById.get(projectId);
+    const emp = employees.find((e) => e.id === employeeId);
+    if (!p || !emp) return;
+    const start = snapForward(date);
+    let lastErr: ReturnType<typeof checkPlacement> = null;
+    for (let len = 4; len >= 0; len--) {
+      const end = addBusinessDays(start, len);
+      const err = checkPlacement(emp, start, end, absences, undefined, { projectId, assignments });
+      if (err) {
+        if (lastErr === null) lastErr = err;
+        continue;
+      }
+      scheduleService.addAssignment(projectId, { employeeId, startDate: start, endDate: end });
+      toast.success(t('calendar.assign.done', { number: p.projectNumber, employee: emp.name, days: len + 1 }));
+      setChooser(null);
+      return;
+    }
+    // Nem 1 dia cabe: diz por quê (com quem/qual projeto).
+    const other = placementClash(employeeId, start, start, { projectId, assignments })?.other;
+    const err = checkPlacement(emp, start, start, absences, undefined, { projectId, assignments }) ?? lastErr;
+    if (err === 'absence') toast.error(t('calendar.toast.blockedAbsence', { employee: emp.name }));
+    else if (err === 'projectTaken') toast.error(t('calendar.toast.projectTaken', { number: p.projectNumber, employee: employees.find((e) => e.id === other?.employeeId)?.name ?? '' }));
+    else if (err === 'employeeBusy') toast.error(t('calendar.toast.employeeBusy', { employee: emp.name, number: projectsById.get(other?.projectId ?? '')?.projectNumber ?? '' }));
+    else toast.error(t('calendar.toast.inactiveTarget'));
+  };
+  const [chooser, setChooser] = useState<{ employeeId: string; date: string } | null>(null);
+  // Projetos que podem receber gente: ativos e não arquivados. Sem ninguém agendado daqui pra frente primeiro.
+  const assignable = useMemo(() => {
+    const upcoming = new Set(assignments.filter((a) => a.endDate >= today).map((a) => a.projectId));
+    return projects
+      .filter((p) => p.status === 'planned' || p.status === 'in_progress')
+      .map((p) => ({ p, unscheduled: !upcoming.has(p.id) }))
+      .sort((a, b) => Number(b.unscheduled) - Number(a.unscheduled) || a.p.projectNumber.localeCompare(b.p.projectNumber));
+  }, [projects, assignments, today]);
 
   // ───── Commit do drag-and-drop ─────
   const commit = (id: string, next: DragResult) => {
@@ -328,6 +368,8 @@ export function SchedulePage() {
         </div>
       </div>
 
+      {canEdit && !mobile && <ProjectTray items={assignable} />}
+
       <p className="mb-2 text-xs text-slate-500">{canEdit ? (mobile ? t('calendar.mobileHint') : t('calendar.dragHint')) : t('auth.readOnly')}</p>
 
       {rows.length === 0 ? (
@@ -345,7 +387,8 @@ export function SchedulePage() {
           materials={materials}
           utilization={utilization}
           onOpenProject={(id, tab) => setProjectDrawer({ id, tab })}
-          onCreate={(employeeId, date) => setProjectDrawer({ defaults: { employeeId, date } })}
+          onCreate={(employeeId, date) => setChooser({ employeeId, date })}
+          onDropProject={assignExisting}
           onOpenAbsence={(a) => setAbsenceDrawer({ editing: a })}
           onCommit={commit}
           readOnly={!canEdit}
@@ -354,7 +397,119 @@ export function SchedulePage() {
       )}
 
       <ProjectDrawer open={!!projectDrawer} projectId={projectDrawer?.id} initialTab={projectDrawer?.tab} defaults={projectDrawer?.defaults} onClose={() => setProjectDrawer(null)} />
+      <AssignChooser
+        target={chooser}
+        employeeName={employees.find((e) => e.id === chooser?.employeeId)?.name ?? ''}
+        items={assignable}
+        onPick={(projectId) => chooser && assignExisting(projectId, chooser.employeeId, chooser.date)}
+        onNew={() => {
+          if (chooser) setProjectDrawer({ defaults: { employeeId: chooser.employeeId, date: chooser.date } });
+          setChooser(null);
+        }}
+        onClose={() => setChooser(null)}
+      />
       <AbsenceDrawer open={!!absenceDrawer} editing={absenceDrawer?.editing} onClose={() => setAbsenceDrawer(null)} />
     </>
+  );
+}
+
+type Assignable = { p: Project; unscheduled: boolean };
+
+/** Faixa "Projetos": arrastar um projeto existente até a linha do engenheiro, no dia em que ele começa. */
+function ProjectTray({ items }: { items: Assignable[] }) {
+  const { t } = useI18n();
+  const [query, setQuery] = usePersistentState('schedule.trayQuery', '');
+  const [open, setOpen] = usePersistentState<boolean>('schedule.trayOpen', true, (v): v is boolean => typeof v === 'boolean');
+  const q = query.trim().toLowerCase();
+  const list = items.filter(({ p }) => !q || `${p.projectNumber} ${p.customer} ${p.description}`.toLowerCase().includes(q));
+  return (
+    <section className="card mb-3 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="flex items-center gap-1.5 text-sm font-semibold text-slate-800 dark:text-slate-100">
+          {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+          <FolderKanban className="size-4 text-slate-400" /> {t('calendar.tray.title')}
+          <span className="rounded-full bg-slate-100 px-1.5 text-[11px] font-medium dark:bg-slate-800">{items.length}</span>
+        </button>
+        {open && <span className="text-xs text-slate-500">{t('calendar.tray.hint')}</span>}
+        {open && (
+          <label className="relative ml-auto w-56">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400" />
+            <input className="input h-8 pl-8 text-sm" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('calendar.tray.search')} aria-label={t('calendar.tray.search')} />
+          </label>
+        )}
+      </div>
+      {open && (
+        <ul className="mt-2 flex max-h-28 flex-wrap gap-1.5 overflow-y-auto">
+          {list.length === 0 && <li className="text-xs text-slate-500">{t('calendar.tray.empty')}</li>}
+          {list.map(({ p, unscheduled }) => (
+            <li key={p.id}>
+              <span
+                draggable
+                onDragStart={(e) => {
+                  e.dataTransfer.setData(PROJECT_DND_TYPE, p.id);
+                  e.dataTransfer.setData('text/plain', p.projectNumber);
+                  e.dataTransfer.effectAllowed = 'copy';
+                }}
+                title={`${p.projectNumber} · ${p.customer}${p.description ? ` — ${p.description}` : ''}`}
+                className="flex cursor-grab items-center gap-1.5 rounded-lg border border-slate-200 bg-white py-1 pr-2.5 pl-1 text-xs shadow-sm select-none hover:border-slate-400 active:cursor-grabbing dark:border-slate-700 dark:bg-slate-900"
+              >
+                <GripVertical className="size-3.5 text-slate-400" />
+                <span className="h-4 w-1 rounded-full" style={{ backgroundColor: p.color }} />
+                <span className="font-mono font-semibold">{p.projectNumber}</span>
+                <span className="max-w-[9rem] truncate text-slate-500">{p.customer}</span>
+                {unscheduled && <span className="rounded bg-amber-100 px-1 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">{t('calendar.tray.unscheduled')}</span>}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Clique num dia vazio: escolher um projeto que já existe (só agenda o engenheiro) ou criar um novo. */
+function AssignChooser({ target, employeeName, items, onPick, onNew, onClose }: { target: { employeeId: string; date: string } | null; employeeName: string; items: Assignable[]; onPick: (projectId: string) => void; onNew: () => void; onClose: () => void }) {
+  const { t } = useI18n();
+  const [query, setQuery] = useState('');
+  useEffect(() => setQuery(''), [target]);
+  const q = query.trim().toLowerCase();
+  const list = items.filter(({ p }) => !q || `${p.projectNumber} ${p.customer} ${p.description}`.toLowerCase().includes(q));
+  return (
+    <Modal
+      open={!!target}
+      onClose={onClose}
+      title={t('calendar.assign.title', { employee: employeeName, date: target ? formatDate(target.date) : '' })}
+      footer={
+        <>
+          <Button onClick={onClose}>{t('common.cancel')}</Button>
+          <Button variant="primary" icon={Plus} onClick={onNew}>
+            {t('calendar.assign.newProject')}
+          </Button>
+        </>
+      }
+    >
+      <p className="mb-2 text-sm text-slate-600 dark:text-slate-300">{t('calendar.assign.existing')}</p>
+      <label className="relative mb-2 block">
+        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
+        <input className="input pl-9" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('calendar.tray.search')} aria-label={t('calendar.tray.search')} autoFocus />
+      </label>
+      <ul className="max-h-72 space-y-1 overflow-y-auto">
+        {list.length === 0 && <li className="py-3 text-center text-sm text-slate-500">{t('calendar.tray.empty')}</li>}
+        {list.map(({ p, unscheduled }) => (
+          <li key={p.id}>
+            <button type="button" onClick={() => onPick(p.id)} className="flex w-full min-w-0 items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-left hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+              <span className="h-6 w-1 shrink-0 rounded-full" style={{ backgroundColor: p.color }} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm">
+                  <span className="font-mono font-semibold">{p.projectNumber}</span> · {p.customer}
+                </span>
+                {p.description && <span className="block truncate text-xs text-slate-500">{p.description}</span>}
+              </span>
+              {unscheduled && <span className="shrink-0 rounded bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">{t('calendar.tray.unscheduled')}</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </Modal>
   );
 }

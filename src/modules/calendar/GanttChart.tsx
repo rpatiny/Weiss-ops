@@ -35,6 +35,9 @@ const NAME_W_MOBILE = 108;
 const LANE_H = 44;
 const ROW_PAD = 6;
 
+/** Tipo usado no arraste de um projeto existente (faixa "Projetos" → linha do colaborador). */
+export const PROJECT_DND_TYPE = 'application/x-spindleops-project';
+
 export interface DragResult {
   startDate: string;
   endDate: string;
@@ -56,6 +59,8 @@ interface Props {
   onCreate: (employeeId: string, date: string) => void;
   onOpenAbsence: (absence: Absence) => void;
   onCommit: (assignmentId: string, next: DragResult) => void;
+  /** Projeto existente arrastado da faixa "Projetos" e solto na linha de um colaborador, num dia. */
+  onDropProject?: (projectId: string, employeeId: string, date: string) => void;
   /** Perfil sem permissão de edição: sem arrastar e sem criar. */
   readOnly?: boolean;
   /** Real (oficina): fase atual por projeto — alguém trabalhando agora ou aguardando a próxima fase. */
@@ -82,6 +87,8 @@ export function GanttChart(props: Props) {
   const [drag, setDrag] = useState<DragState | null>(null);
   const dragRef = useRef<DragState | null>(null);
   dragRef.current = drag;
+  // Projeto existente sendo arrastado da faixa (HTML5 drag and drop): linha + dia sob o ponteiro.
+  const [dropHover, setDropHover] = useState<{ employeeId: string; day: number } | null>(null);
 
   // ───── Geometria das colunas ─────
   const { offsets, widths, total, indexOf } = useMemo(() => {
@@ -259,7 +266,33 @@ export function GanttChart(props: Props) {
                 data-row-employee={emp.id}
                 className={cn('relative', isDropTarget && (previewInvalid ? 'bg-red-50 dark:bg-red-950/30' : 'bg-brand-50 dark:bg-brand-500/10'))}
                 style={{ width: total, height }}
+                onDragOver={(e) => {
+                  if (!props.onDropProject || inactive || !e.dataTransfer.types.includes(PROJECT_DND_TYPE)) return;
+                  e.preventDefault();
+                  e.dataTransfer.dropEffect = 'copy';
+                  const x = e.clientX - e.currentTarget.getBoundingClientRect().left;
+                  const day = Math.max(0, Math.min(days.length - 1, dayAt(x)));
+                  if (dropHover?.employeeId !== emp.id || dropHover.day !== day) setDropHover({ employeeId: emp.id, day });
+                }}
+                onDragLeave={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropHover(null);
+                }}
+                onDrop={(e) => {
+                  const projectId = e.dataTransfer.getData(PROJECT_DND_TYPE);
+                  setDropHover(null);
+                  if (!projectId || !props.onDropProject || inactive) return;
+                  e.preventDefault();
+                  const x = e.currentTarget.getBoundingClientRect();
+                  const day = Math.max(0, Math.min(days.length - 1, dayAt(e.clientX - x.left)));
+                  props.onDropProject(projectId, emp.id, days[day]!);
+                }}
               >
+                {dropHover?.employeeId === emp.id && (
+                  <div
+                    className="pointer-events-none absolute top-0 z-20 h-full rounded-md border-2 border-dashed border-brand-500 bg-brand-500/15"
+                    style={{ left: offsets[dropHover.day], width: Math.max(widths[dropHover.day]!, geo.day) }}
+                  />
+                )}
                 {/* Grade de dias (clique em dia útil vazio cria projeto) */}
                 {days.map((d, i) => {
                   const we = isWeekend(d);

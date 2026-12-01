@@ -824,6 +824,8 @@ export const pt = {
   },
 
   calendar: {
+    tray: { title: 'Projetos', hint: 'Arraste um projeto até o engenheiro e o dia em que ele começa (5 dias úteis; arraste a borda da barra para ajustar).', search: 'Buscar projeto…', empty: 'Nenhum projeto ativo.', unscheduled: 'Sem agenda' },
+    assign: { title: '{employee} · {date}', existing: 'Colocar este engenheiro num projeto que já existe:', newProject: 'Novo projeto', done: '{number} atribuído a {employee} por {days} dia útil || {number} atribuído a {employee} por {days} dias úteis' },
     live: { working: 'Alguém nesta fase agora', waiting: 'Aguardando a próxima fase' },
     title: 'Agenda & Rotas',
     description: 'Cronograma de projetos por colaborador. Fins de semana não contam como dias de trabalho.',

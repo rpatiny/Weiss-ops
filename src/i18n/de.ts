@@ -821,6 +821,8 @@ export const de: Dictionary = {
   },
 
   calendar: {
+    tray: { title: 'Projekte', hint: 'Projekt auf den Techniker und den Starttag ziehen (5 Arbeitstage; Balkenrand ziehen zum Anpassen).', search: 'Projekt suchen…', empty: 'Keine aktiven Projekte.', unscheduled: 'Nicht eingeplant' },
+    assign: { title: '{employee} · {date}', existing: 'Diesen Techniker einem bestehenden Projekt zuweisen:', newProject: 'Neues Projekt', done: '{number} {employee} für {days} Arbeitstag zugewiesen || {number} {employee} für {days} Arbeitstage zugewiesen' },
     live: { working: 'Gerade in dieser Phase', waiting: 'Wartet auf die nächste Phase' },
     title: 'Touren & Kalender',
     description: 'Projektplan je Mitarbeiter. Wochenenden zählen nicht als Arbeitstage.',

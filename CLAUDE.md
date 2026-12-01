@@ -195,6 +195,11 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
     colaborador); bordas = redimensionar. Projetos `completed`/`canceled` ficam travados. Prévia em tempo real;
     soltar sobre férias/ausência ou colaborador inativo é **bloqueado** (barra tracejada vermelha + toast).
     Durante o arraste as linhas não encolhem (evita "pulo" sob o ponteiro).
+  - **Projeto existente → engenheiro (01/12/2026):** faixa **Projects** acima da grade (`ProjectTray` em `SchedulePage`, só desktop e
+    `schedule.edit`; busca; "Not scheduled" = sem ninguém daqui pra frente, aparecem primeiro) — arrastar o chip (HTML5 DnD,
+    `PROJECT_DND_TYPE`) até a linha do engenheiro no dia de início (`onDropProject` no `GanttChart`, destaque tracejado no dia) cria a
+    alocação (`assignExisting`: até 5 dias úteis, encurta se bater em férias/outro projeto/outra pessoa; se nem 1 dia cabe, toast com o
+    motivo). **Clique num dia vazio** abre `AssignChooser`: escolher projeto existente (também no celular) ou "New project".
   - **Férias/ausências** (`Absence`): faixa hachurada com cadeado "Férias · até dd/mm" na linha; impede alocações.
     Cadastrar férias por cima de alocações existentes é permitido com aviso (viram conflito).
   - **Exclusividade (18/11/2026) — um projeto tem UMA pessoa por vez e uma pessoa está em UM projeto por vez** (evita horas em
@@ -339,6 +344,8 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
     você". Apontamentos fora da agenda (antigos ou lançados à mão) ganham etiqueta vermelha **Off schedule** (`isOffSchedule`) em
     By project e Timesheet. Demo: `alignDemoHours` (seed e `ensureDefaults`, só ids `te_<n>`) passa a hora para quem está escalado
     naquele dia ou cria a alocação daquele dia.
+  - **QR do chão de fábrica visível no topo de Workshop hours** (`QrPoster compact`: QR pequeno + Print / Download / Open), sem abrir
+    Settings (que continua com o cartaz grande).
   - Supervisão pode **Liberar** um técnico de um serviço parado (aba Serviços; grava `released` no último apontamento,
     encerra a fase aberta como pausa) e corrigir "Fase concluída" no apontamento.
   - Aberto desde um dia anterior ou > 12 h ⇒ **para revisar** (nunca fechado com hora inventada); fora dos totais.

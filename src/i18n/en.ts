@@ -821,6 +821,8 @@ export const en: Dictionary = {
   },
 
   calendar: {
+    tray: { title: 'Projects', hint: 'Drag a project onto an engineer and the day they start (5 working days; drag the bar edge to adjust).', search: 'Search project…', empty: 'No active projects.', unscheduled: 'Not scheduled' },
+    assign: { title: '{employee} · {date}', existing: 'Assign this engineer to an existing project:', newProject: 'New project', done: '{number} assigned to {employee} for {days} working day || {number} assigned to {employee} for {days} working days' },
     live: { working: 'Working on this phase now', waiting: 'Waiting for the next phase' },
     title: 'Schedule & Routes',
     description: 'Project schedule per employee. Weekends do not count as working days.',

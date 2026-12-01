@@ -79,6 +79,10 @@ export function TimesheetPage() {
           </Button>
         }
       />
+      {/* QR do chão de fábrica sempre à mão (marcar horas + pedir material) — sem abrir Settings. */}
+      <div className="mb-4">
+        <QrTab compact />
+      </div>
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard icon={Users} tone="info" label={t('timesheet.kpis.working')} value={open.length - review.length} onClick={() => setTab('live')} />
         <StatCard
@@ -726,10 +730,11 @@ function PhasesTab() {
 /** Endereço do ponto: mesmo site, rota `#/clock`. */
 export const clockUrl = () => `${window.location.origin}${window.location.pathname}#/clock`;
 
-function QrTab() {
+function QrTab({ compact }: { compact?: boolean }) {
   const { t } = useI18n();
   return (
     <QrPoster
+      compact={compact}
       hash="#/shop"
       title={t('shopHub.qrTitle')}
       hint={t('shopHub.qrHint')}

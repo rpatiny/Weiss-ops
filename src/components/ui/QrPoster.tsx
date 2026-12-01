@@ -13,7 +13,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 /**
  * QR code de uma rota pública (ponto, pedido do shop floor): mostra, imprime cartaz A4 e baixa PNG.
  */
-export function QrPoster({ hash, title, hint, posterTitle, posterText, fileName, openLabel }: {
+export function QrPoster({ hash, title, hint, posterTitle, posterText, fileName, openLabel, compact }: {
   hash: string;
   title: string;
   hint: string;
@@ -21,6 +21,8 @@ export function QrPoster({ hash, title, hint, posterTitle, posterText, fileName,
   posterText: string;
   fileName: string;
   openLabel: string;
+  /** Faixa compacta (QR pequeno ao lado do título e dos botões), para ficar sempre visível numa página. */
+  compact?: boolean;
 }) {
   const { t } = useI18n();
   const [svg, setSvg] = useState('');
@@ -42,6 +44,38 @@ export function QrPoster({ hash, title, hint, posterTitle, posterText, fileName,
     w.document.close();
   };
 
+  const buttons = (size?: 'sm') => (
+    <>
+      <Button size={size} variant="primary" icon={Printer} onClick={print} disabled={!svg}>
+        {t('timesheet.print')}
+      </Button>
+      <a href={png} download={fileName} className={cn(!png && 'pointer-events-none opacity-50')}>
+        <Button size={size} icon={Download} tabIndex={-1}>
+          {t('timesheet.download')}
+        </Button>
+      </a>
+      <a href={hash} target="_blank" rel="noreferrer">
+        <Button size={size} icon={ExternalLink} tabIndex={-1}>
+          {openLabel}
+        </Button>
+      </a>
+    </>
+  );
+
+  if (compact)
+    return (
+      <div className="card flex min-w-0 items-center gap-3 p-3 sm:gap-4">
+        <a href={hash} target="_blank" rel="noreferrer" className="size-20 shrink-0 rounded-lg bg-white p-1.5 shadow-inner ring-1 ring-slate-200 sm:size-24 dark:ring-slate-700 [&_svg]:size-full" aria-label={title} title={url} dangerouslySetInnerHTML={{ __html: svg }} />
+        <div className="min-w-0 flex-1">
+          <p className="flex items-center gap-1.5 font-semibold text-slate-900 dark:text-white">
+            <QrCode className="size-4 shrink-0" /> {title}
+          </p>
+          <p className="mt-0.5 text-xs text-slate-500">{hint}</p>
+          <div className="mt-2 flex flex-wrap gap-1.5">{buttons('sm')}</div>
+        </div>
+      </div>
+    );
+
   return (
     <div className="card flex flex-col items-center gap-4 p-6 text-center md:flex-row md:items-start md:text-left">
       <div className="size-56 shrink-0 rounded-xl bg-white p-3 shadow-inner [&_svg]:size-full" aria-label={title} role="img" dangerouslySetInnerHTML={{ __html: svg }} />
@@ -51,21 +85,7 @@ export function QrPoster({ hash, title, hint, posterTitle, posterText, fileName,
         </h2>
         <p className="mt-1 text-sm text-slate-500">{hint}</p>
         <p className="mt-2 font-mono text-sm break-all text-slate-700 dark:text-slate-200">{url}</p>
-        <div className="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">
-          <Button variant="primary" icon={Printer} onClick={print} disabled={!svg}>
-            {t('timesheet.print')}
-          </Button>
-          <a href={png} download={fileName} className={cn(!png && 'pointer-events-none opacity-50')}>
-            <Button icon={Download} tabIndex={-1}>
-              {t('timesheet.download')}
-            </Button>
-          </a>
-          <a href={hash} target="_blank" rel="noreferrer">
-            <Button icon={ExternalLink} tabIndex={-1}>
-              {openLabel}
-            </Button>
-          </a>
-        </div>
+        <div className="mt-4 flex flex-wrap justify-center gap-2 md:justify-start">{buttons()}</div>
       </div>
     </div>
   );
