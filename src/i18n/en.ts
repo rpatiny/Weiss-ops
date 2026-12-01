@@ -355,6 +355,7 @@ export const en: Dictionary = {
   },
 
   enums: {
+    jobStage: { received: 'Received', assessment: 'Assessment', quoting: 'To quote', quoted: 'Quoted — awaiting customer', declined: 'Quote declined', awaiting_po: 'Approved — awaiting PO', approved: 'Approved — ready to schedule', in_production: 'In production', workshop_done: 'Workshop done', canceled: 'Cancelled' },
     employeeStatus: { active: 'Active', inactive: 'Inactive' },
     serviceType: {
       site_visit: 'Site visit',
@@ -471,7 +472,22 @@ export const en: Dictionary = {
       hasHistory: 'Employee has project history. Deactivate instead of deleting.',
     },
   },
+  intake: {
+    title: 'Receive unit',
+    subtitle: 'A spindle or motor has arrived: register it and open its job in one step.',
+    submit: 'Receive and open job',
+    customerRef: 'Customer reference',
+    condition: 'Condition on arrival / reported fault',
+    conditionHint: 'What the customer reported and what you see (damage, missing parts, noise…).',
+    photos: 'Photos on arrival',
+    photosHint: 'Optional. They go to the customer report as a pending update for Office review.',
+    next: 'Next: the job opens on the Team tab so you can schedule the disassembly (assessment). Production phases unlock after the quote is approved and the customer PO is entered.',
+    done: 'Unit received — job {number} opened.',
+    validation: { serialExists: 'This serial number is already registered (Financial Hub). Open its job instead.' },
+  },
   projects: {
+    stages: 'Stages',
+    allStages: 'All stages',
     archive: {
       title: 'Archive',
       hint: 'Completed projects. They are hidden from the schedule, TV and workshop hours. Restoring brings the project back to every screen.',
@@ -493,7 +509,7 @@ export const en: Dictionary = {
     kpis: { active: 'Active projects', inProduction: 'In production now', waiting: 'Waiting for materials', atRisk: 'At risk of delay' },
     empty: 'No projects found',
     emptyHint: 'Adjust the search or the filters.',
-    phase: { unscheduled: 'Not scheduled', scheduled: 'Scheduled', in_production: 'In production', finished: 'Production finished' },
+    phase: { unscheduled: 'Not on the schedule', scheduled: 'Scheduled', in_production: 'On the schedule now', finished: 'Schedule ended' },
     quote: 'Quote',
     noQuote: 'No quote yet',
     customerPO: 'Customer PO',
@@ -592,6 +608,7 @@ export const en: Dictionary = {
     closeNow: 'Close',
     review: 'Note: this phase has been open since {date}. A supervisor will review the time.',
     errors: {
+      awaitingApproval: '{project} is waiting for the customer: production phases start after the quote is approved and the customer PO is entered. Ask the office.',
       projectBusy: '{project} is being worked on by {name} right now — only one person per project. Wait until they pause or finish the phase.',
       notScheduled: 'Not on your schedule: {project} has no allocation for you today in Schedule & Routes. Ask the office to add you to the schedule.',
       locked: 'Complete every phase of {project} before starting another job.',
@@ -604,6 +621,8 @@ export const en: Dictionary = {
   },
 
   timesheet: {
+    assessmentPhase: 'Assessment (before quote)',
+    assessmentHint: 'Assessment phases (e.g. disassembly) can be worked before the quote. All other phases only start once the quote is approved and the customer PO is entered.',
     forecast: { level: { none: 'No forecast', ok: 'Within forecast', near: 'Getting close (75%+)', limit: 'At the limit (90%+)', over: 'Over forecast' }, over: '+{time} over', left: '{time} left', column: 'Hours / forecast' },
     offSchedule: 'Off schedule',
     offScheduleHint: 'Hours recorded on a day this engineer was not scheduled on this project in Schedule & Routes.',
@@ -884,6 +903,7 @@ export const en: Dictionary = {
       materialDeleted: 'Material removed.',
     },
     project: {
+      poNeeded: 'Quote approved — enter the customer PO below. Production phases stay locked until the PO is entered.',
       quoteTitle: 'Quotation',
       quoteNumber: 'Quote no.',
       quoteDate: 'Quote date',

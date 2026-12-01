@@ -14,6 +14,8 @@ import { Avatar } from '@/components/ui/misc';
 import { useToast } from '@/components/ui/Toast';
 import { useCollection } from '@/data/hooks';
 import { enumOptions, serviceTypeLabel } from '@/domain/labels';
+import { StatusBadge } from '@/components/ui/Badge';
+import { jobStage } from '@/domain/timeTracking';
 import {
   checkPlacement,
   findConflicts,
@@ -127,6 +129,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
     return { address: [a.line1, a.line2].filter(Boolean).join(', '), postcode: a.postcode, city: a.city, country: a.country };
   };
   const workPhases = useCollection('workPhases');
+  const timeEntries = useCollection('timeEntries');
   const forecastPhases = useMemo(() => [...workPhases].filter((p) => p.active).sort((a, b) => a.order - b.order), [workPhases]);
   // Sugestões para o tipo de serviço (texto livre): os já usados + os nomes antigos.
   const serviceTypeSuggestions = useMemo(
@@ -235,6 +238,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
             <span className="flex items-center gap-2">
               <span className="size-3 rounded-full" style={{ backgroundColor: draft.color }} />
               {t('calendar.project.editTitle', { number: project.projectNumber })}
+              <StatusBadge kind="jobStage" value={jobStage(project, workPhases, timeEntries)} />
             </span>
           ) : (
             t('calendar.project.newTitle')
@@ -414,6 +418,11 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                 </Field>
               </div>
             </fieldset>
+            {draft.quoteStatus === 'approved' && !draft.customerPoRef?.trim() && (
+              <p role="status" className="flex items-center gap-2 rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-200">
+                <AlertTriangle className="size-4 shrink-0" /> {t('calendar.project.poNeeded')}
+              </p>
+            )}
             {/* PO do cliente: UMA por projeto. Número, data e valor travados — editar exige confirmação. */}
             <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
               <legend className="px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t('calendar.project.customerPoTitle')}</legend>

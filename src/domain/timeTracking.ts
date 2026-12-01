@@ -17,7 +17,7 @@ import { repos } from '@/data/db';
 import { toISODate } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { clockPinHash } from '@/lib/sha256';
-import type { Employee, Project, ProjectAssignment, TimeEntry, WorkPhase } from '@/types/models';
+import type { Employee, JobStage, Project, ProjectAssignment, SpindleStatus, TimeEntry, WorkPhase } from '@/types/models';
 import type { TranslationKey } from '@/i18n/types';
 
 export const REVIEW_AFTER_HOURS = 12;
@@ -78,6 +78,54 @@ export function forecastLevel(minutes: number, forecastHours: number | undefined
 export const totalForecastHours = (p: Pick<Project, 'phaseForecast'>, phaseIds?: readonly string[]) =>
   Object.entries(p.phaseForecast ?? {}).reduce((s, [id, h]) => s + (!phaseIds || phaseIds.includes(id) ? h || 0 : 0), 0);
 
+// ───────────── Etapas do serviço (avaliação → cotação → aprovação → produção) ─────────────
+
+/** Fases de avaliação: as marcadas; sem nenhuma marcada, a primeira fase ativa (desmontagem). */
+export function assessmentPhaseIds(phases: readonly WorkPhase[]): Set<string> {
+  const act = activePhases(phases);
+  const marked = act.filter((p) => p.assessment);
+  return new Set((marked.length ? marked : act.slice(0, 1)).map((p) => p.id));
+}
+
+/** Cotação aprovada e PO do cliente informada ⇒ a produção pode começar. */
+export const isApprovedForProduction = (p: Pick<Project, 'quoteStatus' | 'customerPoRef'>) => p.quoteStatus === 'approved' && !!p.customerPoRef?.trim();
+
+/** Já houve horas em fase de PRODUÇÃO (projetos antigos que começaram antes desta regra continuam liberados). */
+export function productionStarted(projectId: string, phases: readonly WorkPhase[], entries: readonly TimeEntry[]): boolean {
+  const assess = assessmentPhaseIds(phases);
+  return entries.some((e) => e.projectId === projectId && !assess.has(e.phaseId));
+}
+
+/** Pode iniciar esta fase? Avaliação sempre; produção só aprovada + PO (ou se a produção já tinha começado). */
+export function phaseGate(project: Project, phaseId: string, phases: readonly WorkPhase[], entries: readonly TimeEntry[]): 'ok' | 'awaiting_approval' {
+  if (assessmentPhaseIds(phases).has(phaseId)) return 'ok';
+  if (isApprovedForProduction(project) || productionStarted(project.id, phases, entries)) return 'ok';
+  return 'awaiting_approval';
+}
+
+/** Etapa do serviço, derivada dos dados (horas do ponto, cotação, PO). */
+export function jobStage(project: Project, phases: readonly WorkPhase[], entries: readonly TimeEntry[]): JobStage {
+  if (project.status === 'canceled') return 'canceled';
+  const mine = entries.filter((e) => e.projectId === project.id);
+  const progress = jobProgress(project.id, phases, entries);
+  if (mine.length && progress.complete) return 'workshop_done';
+  if (productionStarted(project.id, phases, entries)) return 'in_production';
+  if (project.status === 'completed') return 'workshop_done';
+  if (project.quoteRef?.trim()) {
+    if (project.quoteStatus === 'approved') return project.customerPoRef?.trim() ? 'approved' : 'awaiting_po';
+    if (project.quoteStatus === 'declined') return 'declined';
+    if (project.quoteStatus === 'sent') return 'quoted';
+    return 'quoting';
+  }
+  const assess = assessmentPhaseIds(phases);
+  if (mine.some((e) => assess.has(e.phaseId))) {
+    const done = progress.phases.filter((x) => assess.has(x.phase.id)).every((x) => x.state === 'done');
+    return done ? 'quoting' : 'assessment';
+  }
+  return 'received';
+}
+export const JOB_STAGES: JobStage[] = ['received', 'assessment', 'quoting', 'quoted', 'awaiting_po', 'approved', 'in_production', 'workshop_done'];
+
 export const canClock = (e: Employee) => e.status === 'active' && !!e.clockPinHash;
 
 // ───────────── Progresso do serviço pelas fases ─────────────
@@ -134,7 +182,6 @@ const projectsMap = () => new Map(repos.projects.getAll().map((p) => [p.id, p]))
 
 // ───────────── Status do projeto e do spindle acompanham a oficina ─────────────
 
-const SPINDLE_BEFORE_REPAIR = new Set(['received', 'under_evaluation', 'quoted', 'approved']);
 
 /**
  * Depois de cada marcação, o status do projeto e do spindle seguem o que a oficina fez (só para frente; nunca mexe em
@@ -146,19 +193,51 @@ const SPINDLE_BEFORE_REPAIR = new Set(['received', 'under_evaluation', 'quoted',
 export function syncWorkflowStatus(projectId: string): void {
   const project = repos.projects.getById(projectId);
   if (!project || project.status === 'canceled') return;
-  const entries = repos.timeEntries.getAll().filter((e) => e.projectId === projectId);
-  if (!entries.length) return;
-  const progress = jobProgress(projectId, repos.workPhases.getAll(), repos.timeEntries.getAll());
-  const nextStatus = progress.complete ? 'completed' : 'in_progress';
-  if (project.status === 'planned' || (project.status === 'in_progress' && nextStatus === 'completed'))
-    // Todas as fases concluídas ⇒ projeto concluído e ARQUIVADO (sai das telas de trabalho).
-    repos.projects.update(projectId, nextStatus === 'completed' ? { status: nextStatus, archived: true, archivedAt: new Date().toISOString() } : { status: nextStatus });
-  const spindle = project.spindleId ? repos.spindles.getById(project.spindleId) : undefined;
-  if (!spindle) return;
+  const all = repos.timeEntries.getAll();
+  const phases = repos.workPhases.getAll();
+  const entries = all.filter((e) => e.projectId === projectId);
+  if (entries.length) {
+    const progress = jobProgress(projectId, phases, all);
+    // Horas só de AVALIAÇÃO não colocam o projeto "em andamento" — isso é a produção (depois da aprovação).
+    const nextStatus = progress.complete ? 'completed' : productionStarted(projectId, phases, all) ? 'in_progress' : undefined;
+    if (nextStatus && (project.status === 'planned' || (project.status === 'in_progress' && nextStatus === 'completed')))
+      // Todas as fases concluídas ⇒ projeto concluído e ARQUIVADO (sai das telas de trabalho).
+      repos.projects.update(projectId, nextStatus === 'completed' ? { status: nextStatus, archived: true, archivedAt: new Date().toISOString() } : { status: nextStatus });
+  }
+  syncSpindleStage(projectId);
+}
+
+/** Ordem do spindle no fluxo: só avança (recusado só antes do reparo; entregue é decisão do Office). */
+const SPINDLE_RANK: Record<SpindleStatus, number> = { received: 0, under_evaluation: 1, quoted: 2, declined: 2, approved: 3, in_repair: 4, testing: 5, delivered: 6 };
+
+/** O status do spindle segue a etapa do projeto: avaliação → cotado → aprovado → em reparo → teste. */
+export function syncSpindleStage(projectId: string): void {
+  const project = repos.projects.getById(projectId);
+  const spindle = project?.spindleId ? repos.spindles.getById(project.spindleId) : undefined;
+  if (!project || !spindle) return;
+  const phases = repos.workPhases.getAll();
+  const all = repos.timeEntries.getAll();
+  const stage = jobStage(project, phases, all);
   const phaseName = (id: string) => repos.workPhases.getById(id)?.name ?? '';
-  const testingStarted = entries.some((e) => /test/i.test(phaseName(e.phaseId)));
-  const target = testingStarted || progress.complete ? 'testing' : 'in_repair';
-  if (SPINDLE_BEFORE_REPAIR.has(spindle.status) || (spindle.status === 'in_repair' && target === 'testing')) repos.spindles.update(spindle.id, { status: target });
+  const testing = all.some((e) => e.projectId === projectId && /test/i.test(phaseName(e.phaseId)));
+  const target: SpindleStatus | undefined =
+    stage === 'workshop_done' || (stage === 'in_production' && testing)
+      ? 'testing'
+      : stage === 'in_production'
+        ? 'in_repair'
+        : stage === 'approved' || stage === 'awaiting_po'
+          ? 'approved'
+          : stage === 'quoted'
+            ? 'quoted'
+            : stage === 'declined'
+              ? 'declined'
+              : stage === 'assessment' || stage === 'quoting'
+                ? 'under_evaluation'
+                : undefined;
+  if (!target || target === spindle.status) return;
+  const forward = SPINDLE_RANK[target] > SPINDLE_RANK[spindle.status];
+  const decline = target === 'declined' && SPINDLE_RANK[spindle.status] < SPINDLE_RANK.in_repair;
+  if ((forward && spindle.status !== 'declined') || decline || (spindle.status === 'declined' && target !== 'declined' && SPINDLE_RANK[target] >= 2)) repos.spindles.update(spindle.id, { status: target });
 }
 
 export const clockService = {
@@ -183,6 +262,8 @@ export const clockService = {
     if (!isScheduledOn(employeeId, projectId, toISODate(now), repos.assignments.getAll())) return { ok: false, error: 'clock.errors.notScheduled', vars: { project: project.projectNumber } };
     const progress = jobProgress(projectId, phases, entries);
     if (progress.complete || !progress.next) return { ok: false, error: 'clock.errors.projectDone' };
+    // Produção só com cotação aprovada + PO do cliente (avaliação/desmontagem pode antes).
+    if (phaseGate(project, progress.next.id, phases, entries) !== 'ok') return { ok: false, error: 'clock.errors.awaitingApproval', vars: { project: project.projectNumber } };
     const entry: TimeEntry = { id: newId('te'), employeeId, projectId, phaseId: progress.next.id, start: now.toISOString(), source: 'qr', note: '' };
     repos.timeEntries.upsert(entry);
     syncWorkflowStatus(projectId);

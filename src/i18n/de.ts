@@ -355,6 +355,7 @@ export const de: Dictionary = {
   },
 
   enums: {
+    jobStage: { received: 'Eingegangen', assessment: 'Befundung', quoting: 'Angebot erstellen', quoted: 'Angeboten — wartet auf Kunden', declined: 'Angebot abgelehnt', awaiting_po: 'Freigegeben — wartet auf Bestellung', approved: 'Freigegeben — bereit zur Planung', in_production: 'In Produktion', workshop_done: 'Werkstatt fertig', canceled: 'Storniert' },
     employeeStatus: { active: 'Aktiv', inactive: 'Inaktiv' },
     serviceType: {
       site_visit: 'Vor-Ort-Besuch',
@@ -471,7 +472,22 @@ export const de: Dictionary = {
       hasHistory: 'Mitarbeiter hat einen Projektverlauf. Bitte deaktivieren statt löschen.',
     },
   },
+  intake: {
+    title: 'Einheit annehmen',
+    subtitle: 'Eine Spindel oder ein Motor ist eingegangen: in einem Schritt erfassen und den Auftrag anlegen.',
+    submit: 'Annehmen und Auftrag anlegen',
+    customerRef: 'Kundenreferenz',
+    condition: 'Zustand bei Eingang / gemeldeter Fehler',
+    conditionHint: 'Was der Kunde meldet und was Sie sehen (Schäden, fehlende Teile, Geräusche…).',
+    photos: 'Fotos bei Eingang',
+    photosHint: 'Optional. Gehen als ausstehendes Update in den Kundenbericht (Prüfung durch Office).',
+    next: 'Danach öffnet sich der Auftrag im Reiter Team, um die Demontage (Befundung) einzuplanen. Produktionsphasen werden nach Angebotsfreigabe und Kundenbestellung freigeschaltet.',
+    done: 'Einheit angenommen — Auftrag {number} angelegt.',
+    validation: { serialExists: 'Diese Seriennummer ist bereits erfasst (Financial Hub). Öffnen Sie deren Auftrag.' },
+  },
   projects: {
+    stages: 'Phasen',
+    allStages: 'Alle Phasen',
     archive: {
       title: 'Archiv',
       hint: 'Abgeschlossene Projekte. Sie sind aus Planung, TV und Werkstattstunden ausgeblendet. Wiederherstellen bringt das Projekt in alle Ansichten zurück.',
@@ -493,7 +509,7 @@ export const de: Dictionary = {
     kpis: { active: 'Aktive Projekte', inProduction: 'Jetzt in Produktion', waiting: 'Warten auf Material', atRisk: 'Verzögerungsrisiko' },
     empty: 'Keine Projekte gefunden',
     emptyHint: 'Passen Sie Suche oder Filter an.',
-    phase: { unscheduled: 'Nicht eingeplant', scheduled: 'Eingeplant', in_production: 'In Produktion', finished: 'Produktion abgeschlossen' },
+    phase: { unscheduled: 'Nicht im Plan', scheduled: 'Eingeplant', in_production: 'Aktuell im Plan', finished: 'Planung beendet' },
     quote: 'Angebot',
     noQuote: 'Noch kein Angebot',
     customerPO: 'Kundenbestellung',
@@ -592,6 +608,7 @@ export const de: Dictionary = {
     closeNow: 'Schließen',
     review: 'Hinweis: Diese Phase ist seit {date} offen. Die Leitung prüft die Zeit.',
     errors: {
+      awaitingApproval: '{project} wartet auf den Kunden: Produktionsphasen starten erst nach Angebotsfreigabe und Kundenbestellung. Bitte das Büro fragen.',
       projectBusy: 'An {project} arbeitet gerade {name} — nur eine Person pro Projekt. Warten Sie, bis die Phase pausiert oder abgeschlossen ist.',
       notScheduled: 'Nicht in Ihrem Plan: {project} ist heute in Einsatzplan & Routen nicht für Sie eingeplant. Bitten Sie das Büro, Sie einzuplanen.',
       locked: 'Schließen Sie alle Phasen von {project} ab, bevor Sie einen anderen Auftrag starten.',
@@ -604,6 +621,8 @@ export const de: Dictionary = {
   },
 
   timesheet: {
+    assessmentPhase: 'Befundung (vor Angebot)',
+    assessmentHint: 'Befundungsphasen (z. B. Demontage) sind vor dem Angebot möglich. Alle anderen Phasen starten erst nach Angebotsfreigabe und Kundenbestellung.',
     forecast: { level: { none: 'Keine Planung', ok: 'Im Plan', near: 'Nähert sich (75%+)', limit: 'Am Limit (90%+)', over: 'Über Plan' }, over: '+{time} drüber', left: 'noch {time}', column: 'Stunden / Plan' },
     offSchedule: 'Nicht eingeplant',
     offScheduleHint: 'Stunden an einem Tag, an dem dieser Techniker in Einsatzplan & Routen nicht für dieses Projekt eingeplant war.',
@@ -884,6 +903,7 @@ export const de: Dictionary = {
       materialDeleted: 'Material entfernt.',
     },
     project: {
+      poNeeded: 'Angebot freigegeben — unten die Kundenbestellung eintragen. Produktionsphasen bleiben bis dahin gesperrt.',
       quoteTitle: 'Angebot',
       quoteNumber: 'Angebotsnr.',
       quoteDate: 'Angebotsdatum',

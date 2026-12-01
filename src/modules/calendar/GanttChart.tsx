@@ -65,6 +65,8 @@ interface Props {
   readOnly?: boolean;
   /** Real (oficina): fase atual por projeto — alguém trabalhando agora ou aguardando a próxima fase. */
   livePhase?: ReadonlyMap<string, { phase: string; working: boolean }>;
+  /** Etapa do serviço por projeto (texto), mostrada na dica da barra. */
+  stageLabel?: ReadonlyMap<string, string>;
 }
 
 interface DragState {
@@ -378,7 +380,7 @@ export function GanttChart(props: Props) {
                         borderTopRightRadius: r.clipEnd ? 0 : undefined,
                         borderBottomRightRadius: r.clipEnd ? 0 : undefined,
                       }}
-                      title={`${p.projectNumber} · ${p.customer}\n${formatDate(a.startDate)} – ${formatDate(a.endDate)} · ${t('calendar.businessDays', { count: bizDays })}${p.description ? `\n${p.description}` : ''}${hasConflict ? `\n⚠ ${t('calendar.conflict')}` : ''}`}
+                      title={`${p.projectNumber} · ${p.customer}\n${formatDate(a.startDate)} – ${formatDate(a.endDate)} · ${t('calendar.businessDays', { count: bizDays })}${p.description ? `\n${p.description}` : ''}${props.stageLabel?.get(p.id) ? `\n▸ ${props.stageLabel.get(p.id)}` : ''}${hasConflict ? `\n⚠ ${t('calendar.conflict')}` : ''}`}
                     >
                       {/* Fins de semana dentro da barra (não contam) */}
                       {weekendOverlays.map(({ d, i }) => (

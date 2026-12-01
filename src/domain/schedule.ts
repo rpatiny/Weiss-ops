@@ -21,6 +21,7 @@ import {
   todayISO,
 } from '@/lib/dates';
 import { newId } from '@/lib/id';
+import { syncSpindleStage } from './timeTracking';
 import { assertCan } from '@/app/session';
 import type {
   Absence,
@@ -347,7 +348,10 @@ export const scheduleService = {
     const next = normalizeProjectDraft(draft);
     // Concluído agora ⇒ vai para o arquivo (some das telas).
     const archive = next.status === 'completed' && prev?.status !== 'completed' ? { archived: true, archivedAt: new Date().toISOString() } : {};
-    return repos.projects.update(id, { ...next, ...archive });
+    const saved = repos.projects.update(id, { ...next, ...archive });
+    // Cotação enviada/aprovada/recusada move o spindle junto (avaliação → cotado → aprovado…).
+    syncSpindleStage(id);
+    return saved;
   },
   /** Arquivar à mão (ex.: projeto concluído que tinha sido recuperado). */
   archiveProject(id: string): void {

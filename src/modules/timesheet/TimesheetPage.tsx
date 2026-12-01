@@ -659,6 +659,7 @@ function PhasesTab() {
   return (
     <div className="max-w-2xl">
       <p className="mb-3 text-sm text-slate-500">{t('timesheet.phasesHint')}</p>
+      <p className="mb-3 text-xs text-slate-500">{t('timesheet.assessmentHint')}</p>
       <fieldset disabled={!allowed} className="card divide-y divide-slate-100 dark:divide-slate-800">
         {list.map((p, i) => (
           <div key={p.id} className="flex items-center gap-2 px-3 py-2">
@@ -667,6 +668,10 @@ function PhasesTab() {
             <label className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
               <input type="checkbox" checked={p.active} onChange={(e) => setList((l) => l.map((x) => (x.id === p.id ? { ...x, active: e.target.checked } : x)))} className="size-4 accent-amber-500" />
               {t('timesheet.active')}
+            </label>
+            <label className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300" title={t('timesheet.assessmentHint')}>
+              <input type="checkbox" checked={!!p.assessment} onChange={(e) => setList((l) => l.map((x) => (x.id === p.id ? { ...x, assessment: e.target.checked || undefined } : x)))} className="size-4 accent-violet-600" />
+              {t('timesheet.assessmentPhase')}
             </label>
             <Button size="sm" variant="ghost" icon={ArrowUp} aria-label={t('timesheet.moveUp')} onClick={() => move(i, -1)} disabled={i === 0} />
             <Button size="sm" variant="ghost" icon={ArrowDown} aria-label={t('timesheet.moveDown')} onClick={() => move(i, 1)} disabled={i === list.length - 1} />

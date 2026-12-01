@@ -412,7 +412,18 @@ export interface WorkPhase {
   /** Ordem de exibição. */
   order: number;
   active: boolean;
+  /**
+   * Fase de AVALIAÇÃO (ex.: desmontagem): feita antes da cotação. As demais são PRODUÇÃO e só começam com a cotação
+   * aprovada + PO do cliente. Sem nenhuma fase marcada, a primeira fase ativa é a avaliação.
+   */
+  assessment?: boolean;
 }
+
+/**
+ * Etapa do serviço (derivada — nunca gravada): onde a unidade está no fluxo.
+ * received → assessment → quoting → quoted → awaiting_po → approved → in_production → workshop_done (+ declined, canceled).
+ */
+export type JobStage = 'received' | 'assessment' | 'quoting' | 'quoted' | 'declined' | 'awaiting_po' | 'approved' | 'in_production' | 'workshop_done' | 'canceled';
 
 /** Apontamento de horas: check-in/check-out de um colaborador numa fase de um projeto. */
 export interface TimeEntry {

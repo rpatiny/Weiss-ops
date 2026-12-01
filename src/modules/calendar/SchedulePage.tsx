@@ -8,7 +8,7 @@ import { Popover } from '@/components/ui/Popover';
 import { useToast } from '@/components/ui/Toast';
 import { repos } from '@/data/db';
 import { useCollection } from '@/data/hooks';
-import { jobProgress } from '@/domain/timeTracking';
+import { jobProgress, jobStage } from '@/domain/timeTracking';
 import { enumLabel, enumValues } from '@/domain/labels';
 import {
   checkPlacement,
@@ -160,6 +160,11 @@ export function SchedulePage() {
     return s + (m ? m.toBuy + m.ordered : 0);
   }, 0);
   const awayToday = absences.filter((x) => x.startDate <= today && x.endDate >= today).length;
+
+  // Etapa do serviço (Recebido → Avaliação → … → Em produção) na dica de cada barra.
+  const allPhases = useCollection('workPhases');
+  const allEntries = useCollection('timeEntries');
+  const stageLabel = useMemo(() => new Map(projects.map((p) => [p.id, enumLabel(t, 'jobStage', jobStage(p, allPhases, allEntries))])), [projects, allPhases, allEntries, t]);
 
   // ───── Projeto EXISTENTE → colaborador (arrastar da faixa ou escolher ao clicar num dia vazio) ─────
   /** Cria a alocação a partir do dia escolhido: até 5 dias úteis, encurtando se bater em férias/outro projeto/outra pessoa. */
@@ -393,6 +398,7 @@ export function SchedulePage() {
           onCommit={commit}
           readOnly={!canEdit}
           livePhase={livePhase}
+          stageLabel={stageLabel}
         />
       )}
 

@@ -21,7 +21,9 @@ import {
   Timer,
   Truck,
   type LucideIcon,
+  PackageOpen,
 } from 'lucide-react';
+import { enumLabel } from '@/domain/labels';
 import { navigate } from '@/app/router';
 import { useCan } from '@/app/session';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
@@ -38,7 +40,9 @@ import { formatCurrency, formatDate } from '@/lib/format';
 import { usePersistentState } from '@/lib/usePersistentState';
 import { usePurchasingData } from '@/modules/purchasing/usePurchasingData';
 import type { ProjectAssignment } from '@/types/models';
-import { forecastLevel, formatHoursDecimal, formatMinutes, jobProgress, totalForecastHours, type JobProgress } from '@/domain/timeTracking';
+import { forecastLevel, formatHoursDecimal, formatMinutes, jobProgress, jobStage, JOB_STAGES, totalForecastHours, type JobProgress } from '@/domain/timeTracking';
+import { ReceiveUnitDrawer } from './ReceiveUnitDrawer';
+import type { JobStage } from '@/types/models';
 import { ForecastMeter } from '@/components/ui/ForecastMeter';
 import { HoursReportButton } from '@/modules/timesheet/HoursReportButton';
 import { TypeToConfirm } from '@/components/ui/TypeToConfirm';
@@ -64,6 +68,8 @@ export function ProjectsPage() {
   // Criar/editar o projeto aqui mesmo (mesma ficha da Agenda), sem pular de tela.
   const canEditProjects = useCan()('schedule.edit');
   const [drawer, setDrawer] = useState<{ id?: string; tab?: ProjectTab } | null>(null);
+  const [receiving, setReceiving] = useState(false);
+  const [stageFilter, setStageFilter] = usePersistentState<JobStage | 'all'>('projects.stage', 'all');
 
   const dossiers = useMemo(() => {
     const byProject = new Map<string, ProjectAssignment[]>();
@@ -91,7 +97,8 @@ export function ProjectsPage() {
   const active = dossiers.filter((d) => isProjectActive(d.project));
   const kpis = {
     active: active.length,
-    inProduction: active.filter((d) => d.phase === 'in_production').length,
+    // Em produção = etapa do serviço (horas em fase de produção), não só o período na agenda.
+    inProduction: active.filter((d) => jobStage(d.project, workPhases, timeEntries) === 'in_production').length,
     waiting: active.filter((d) => d.pending.length > 0).length,
     atRisk: active.filter((d) => d.readiness.status === 'at_risk').length,
   };
@@ -99,8 +106,15 @@ export function ProjectsPage() {
   const q = query.trim().toLowerCase();
   // Arquivados (concluídos) só aparecem no Arquivo, no fim da página.
   const archived = dossiers.filter((d) => d.project.archived && (!q || dossierSearchText(d).includes(q)));
+  const stageOf = useMemo(() => new Map(dossiers.map((d) => [d.project.id, jobStage(d.project, workPhases, timeEntries)])), [dossiers, workPhases, timeEntries]);
+  const stageCounts = useMemo(() => {
+    const c = new Map<JobStage, number>();
+    for (const d of dossiers) if (!d.project.archived && isProjectActive(d.project)) c.set(stageOf.get(d.project.id)!, (c.get(stageOf.get(d.project.id)!) ?? 0) + 1);
+    return c;
+  }, [dossiers, stageOf]);
   const visible = dossiers.filter((d) => {
     if (d.project.archived) return false;
+    if (stageFilter !== 'all' && stageOf.get(d.project.id) !== stageFilter) return false;
     if (filter === 'active' && !isProjectActive(d.project)) return false;
     if (filter === 'finished' && isProjectActive(d.project)) return false;
     return !q || dossierSearchText(d).includes(q);
@@ -114,9 +128,14 @@ export function ProjectsPage() {
         description={t('projects.description')}
         actions={
           canEditProjects && (
-            <Button variant="primary" icon={Plus} onClick={() => setDrawer({})}>
-              {t('calendar.newProject')}
-            </Button>
+            <>
+              <Button icon={Plus} onClick={() => setDrawer({})}>
+                {t('calendar.newProject')}
+              </Button>
+              <Button variant="primary" icon={PackageOpen} onClick={() => setReceiving(true)}>
+                {t('intake.title')}
+              </Button>
+            </>
           )
         }
       />
@@ -150,16 +169,48 @@ export function ProjectsPage() {
         </div>
       </div>
 
+      {/* Etapas do serviço: onde cada unidade está (clique filtra). */}
+      <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={t('projects.stages')}>
+        {(['all', ...JOB_STAGES, 'declined'] as const).map((s) => {
+          const count = s === 'all' ? [...stageCounts.values()].reduce((a, b) => a + b, 0) : (stageCounts.get(s) ?? 0);
+          if (s === 'declined' && !count) return null;
+          return (
+            <button
+              key={s}
+              onClick={() => setStageFilter(s)}
+              aria-pressed={stageFilter === s}
+              className={cn(
+                'flex shrink-0 items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium whitespace-nowrap',
+                stageFilter === s ? 'border-slate-900 bg-slate-900 text-white dark:border-white dark:bg-white dark:text-slate-900' : 'border-slate-300 text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-400 dark:hover:bg-slate-800',
+              )}
+            >
+              {s === 'all' ? t('projects.allStages') : enumLabel(t, 'jobStage', s)}
+              <span className={cn('rounded-full px-1.5 text-[10px] tabular-nums', stageFilter === s ? 'bg-white/20' : 'bg-slate-100 dark:bg-slate-800')}>{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {visible.length === 0 ? (
         <EmptyState icon={FolderKanban} title={t('projects.empty')} description={t('projects.emptyHint')} />
       ) : (
         <div className="grid gap-4 xl:grid-cols-2">
           {visible.map((d) => (
-            <ProjectCard key={d.project.id} d={d} job={jobProgress(d.project.id, workPhases, timeEntries)} onOpen={(tab) => setDrawer({ id: d.project.id, tab })} />
+            <ProjectCard key={d.project.id} d={d} stage={stageOf.get(d.project.id)!} job={jobProgress(d.project.id, workPhases, timeEntries)} onOpen={(tab) => setDrawer({ id: d.project.id, tab })} />
           ))}
         </div>
       )}
       <ArchiveSection items={archived} canEdit={canEditProjects} onOpen={(id) => setDrawer({ id })} />
+      <ReceiveUnitDrawer
+        open={receiving}
+        onClose={() => setReceiving(false)}
+        onCreated={(id) => {
+          setReceiving(false);
+          setStageFilter('all');
+          // Próximo passo: agendar a desmontagem (avaliação).
+          setDrawer({ id, tab: 'team' });
+        }}
+      />
       <ProjectDrawer open={!!drawer} projectId={drawer?.id} initialTab={drawer?.tab} onClose={() => setDrawer(null)} />
     </>
   );
@@ -167,7 +218,7 @@ export function ProjectsPage() {
 
 const PHASE_TONE = { unscheduled: 'slate', scheduled: 'cyan', in_production: 'blue', finished: 'green' } as const;
 
-function ProjectCard({ d, job, onOpen }: { d: ProjectDossier; job: JobProgress; onOpen: (tab?: ProjectTab) => void }) {
+function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobProgress; stage: JobStage; onOpen: (tab?: ProjectTab) => void }) {
   const { t } = useI18n();
   const [showHistory, setShowHistory] = useState(false);
   const can = useCan();
@@ -192,7 +243,7 @@ function ProjectCard({ d, job, onOpen }: { d: ProjectDossier; job: JobProgress; 
             {project.description && <p className="line-clamp-1 text-sm text-slate-500">{project.description}</p>}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <StatusBadge kind="projectStatus" value={project.status} />
+            <StatusBadge kind="jobStage" value={stage} />
             {isProjectActive(project) && d.materials.length > 0 && <StatusBadge kind="readiness" value={d.readiness.status} />}
           </div>
         </header>

@@ -195,6 +195,18 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
     colaborador); bordas = redimensionar. Projetos `completed`/`canceled` ficam travados. Prévia em tempo real;
     soltar sobre férias/ausência ou colaborador inativo é **bloqueado** (barra tracejada vermelha + toast).
     Durante o arraste as linhas não encolhem (evita "pulo" sob o ponteiro).
+  - **Etapa 1 do roadmap — ciclo do serviço (01/12/2026):** etapa DERIVADA (nunca gravada) `jobStage(project, phases, entries)` em
+    `domain/timeTracking.ts`: Received → Assessment → To quote → Quoted → (Quote declined) → Approved — awaiting PO → Approved — ready to
+    schedule → In production → Workshop done (+ Cancelled). `WorkPhase.assessment` marca as fases de AVALIAÇÃO (padrão: a 1ª fase ativa,
+    Disassembly; checkbox em Workshop hours → Settings → Phases). **Trava:** `phaseGate` — fase de produção só inicia com cotação aprovada
+    + PO do cliente (`isApprovedForProduction`); projetos que já tinham horas de produção continuam liberados. O ponto mostra "waiting for
+    the customer" no lugar do Start. Horas de avaliação **não** põem o projeto In progress; `syncSpindleStage` faz o spindle seguir a etapa
+    (under_evaluation → quoted/declined → approved → in_repair → testing; só avança) e roda também ao salvar o projeto. **Receive unit**
+    (`domain/intake.ts` + `projects/ReceiveUnitDrawer.tsx`, botão principal em Projects): cliente cadastrado, nº de série (único), marca,
+    modelo, data, tipo de serviço, estado/defeito, ref. do cliente, fotos → cria o spindle + o projeto ligado e abre a ficha na aba Team para
+    agendar a desmontagem; fotos viram atualização pendente do relatório do cliente. Projects: chips por etapa com contagem (filtro
+    `ui:projects.stage`), selo da etapa no card e no título da ficha; KPI "In production now" = etapa; aviso laranja ao aprovar sem PO; dica
+    da barra no Gantt mostra a etapa. Bloco "Production" do card renomeado para a agenda (Scheduled / On the schedule now…).
   - **Projeto existente → engenheiro (01/12/2026):** faixa **Projects** acima da grade (`ProjectTray` em `SchedulePage`, só desktop e
     `schedule.edit`; busca; "Not scheduled" = sem ninguém daqui pra frente, aparecem primeiro) — arrastar o chip (HTML5 DnD,
     `PROJECT_DND_TYPE`) até a linha do engenheiro no dia de início (`onDropProject` no `GanttChart`, destaque tracejado no dia) cria a

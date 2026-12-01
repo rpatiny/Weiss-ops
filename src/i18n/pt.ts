@@ -358,6 +358,7 @@ export const pt = {
   },
 
   enums: {
+    jobStage: { received: 'Recebido', assessment: 'Avaliação', quoting: 'A cotar', quoted: 'Cotado — aguardando cliente', declined: 'Cotação recusada', awaiting_po: 'Aprovado — aguardando PO', approved: 'Aprovado — pronto para agendar', in_production: 'Em produção', workshop_done: 'Oficina concluída', canceled: 'Cancelado' },
     employeeStatus: { active: 'Ativo', inactive: 'Inativo' },
     serviceType: {
       site_visit: 'Visita técnica',
@@ -474,7 +475,22 @@ export const pt = {
       hasHistory: 'Colaborador possui histórico de projetos. Inative-o em vez de excluir.',
     },
   },
+  intake: {
+    title: 'Receber unidade',
+    subtitle: 'Um spindle ou motor chegou: cadastre a unidade e abra o serviço num só passo.',
+    submit: 'Receber e abrir serviço',
+    customerRef: 'Referência do cliente',
+    condition: 'Estado na chegada / defeito relatado',
+    conditionHint: 'O que o cliente relatou e o que você vê (danos, peças faltando, ruído…).',
+    photos: 'Fotos na chegada',
+    photosHint: 'Opcional. Vão para o relatório do cliente como atualização pendente, para revisão do Office.',
+    next: 'Depois: o serviço abre na aba Equipe para agendar a desmontagem (avaliação). As fases de produção liberam quando a cotação for aprovada e a PO do cliente informada.',
+    done: 'Unidade recebida — serviço {number} aberto.',
+    validation: { serialExists: 'Este nº de série já está cadastrado (Financial Hub). Abra o serviço dele.' },
+  },
   projects: {
+    stages: 'Etapas',
+    allStages: 'Todas as etapas',
     archive: {
       title: 'Arquivo',
       hint: 'Projetos concluídos. Ficam fora da agenda, da TV e das horas da oficina. Recuperar traz o projeto de volta para todas as telas.',
@@ -496,7 +512,7 @@ export const pt = {
     kpis: { active: 'Projetos ativos', inProduction: 'Em produção agora', waiting: 'Aguardando materiais', atRisk: 'Com risco de atraso' },
     empty: 'Nenhum projeto encontrado',
     emptyHint: 'Ajuste a busca ou os filtros.',
-    phase: { unscheduled: 'Fora do cronograma', scheduled: 'Programado', in_production: 'Em produção', finished: 'Produção concluída' },
+    phase: { unscheduled: 'Fora da agenda', scheduled: 'Agendado', in_production: 'Na agenda agora', finished: 'Agenda encerrada' },
     quote: 'Cotação',
     noQuote: 'Sem cotação',
     customerPO: 'PO do cliente',
@@ -595,6 +611,7 @@ export const pt = {
     closeNow: 'Fechar',
     review: 'Atenção: esta fase está aberta desde {date}. A supervisão vai revisar o horário.',
     errors: {
+      awaitingApproval: '{project} está aguardando o cliente: as fases de produção começam depois que a cotação for aprovada e a PO do cliente for informada. Fale com o escritório.',
       projectBusy: '{project} está sendo trabalhado por {name} agora — só uma pessoa por projeto. Aguarde a pausa ou a conclusão da fase.',
       notScheduled: 'Fora da sua agenda: {project} não tem alocação para você hoje em Agenda & Rotas. Peça ao escritório para incluir você na agenda.',
       locked: 'Conclua todas as fases de {project} antes de iniciar outro serviço.',
@@ -607,6 +624,8 @@ export const pt = {
   },
 
   timesheet: {
+    assessmentPhase: 'Avaliação (antes da cotação)',
+    assessmentHint: 'Fases de avaliação (ex.: desmontagem) podem ser feitas antes da cotação. As demais só começam com a cotação aprovada e a PO do cliente informada.',
     forecast: { level: { none: 'Sem previsão', ok: 'Dentro do previsto', near: 'Aproximando (75%+)', limit: 'No limite (90%+)', over: 'Passou do previsto' }, over: '+{time} acima', left: 'faltam {time}', column: 'Horas / previsto' },
     offSchedule: 'Fora da agenda',
     offScheduleHint: 'Horas marcadas num dia em que este engenheiro não estava escalado neste projeto em Agenda & Rotas.',
@@ -887,6 +906,7 @@ export const pt = {
       materialDeleted: 'Material removido.',
     },
     project: {
+      poNeeded: 'Cotação aprovada — informe a PO do cliente abaixo. As fases de produção ficam travadas até a PO ser informada.',
       quoteTitle: 'Cotação',
       quoteNumber: 'Nº da cotação',
       quoteDate: 'Data da cotação',

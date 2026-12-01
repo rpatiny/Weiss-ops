@@ -2,6 +2,7 @@ import type {
   AbsenceType,
   AttachmentType,
   EmployeeStatus,
+  JobStage,
   ExtensionStatus,
   POLineStatus,
   MaterialStatus,
@@ -40,6 +41,7 @@ export interface EnumValues {
   quoteState: QuoteState;
   readiness: Readiness;
   spindleStatus: SpindleStatus;
+  jobStage: JobStage;
 }
 export type EnumKind = keyof EnumValues;
 
@@ -55,6 +57,7 @@ export const ENUM_TONES: { [K in EnumKind]: Record<EnumValues[K], Tone> } = {
   poStatus: { open: 'blue', partial: 'amber', delivered: 'green', invoiced: 'violet', canceled: 'red' },
   poLineStatus: { open: 'blue', partial: 'amber', delivered: 'green', canceled: 'red' },
   attachmentType: { po_pdf: 'blue', invoice: 'green', other: 'slate' },
+  jobStage: { received: 'slate', assessment: 'violet', quoting: 'amber', quoted: 'blue', declined: 'red', awaiting_po: 'orange', approved: 'cyan', in_production: 'blue', workshop_done: 'green', canceled: 'red' },
   quoteStatus: { pending: 'slate', sent: 'blue', approved: 'green', declined: 'red' },
   poKind: { sales: 'violet', purchase: 'cyan' },
   supplierQuoteStatus: { not_requested: 'slate', requested: 'amber', received: 'green' },

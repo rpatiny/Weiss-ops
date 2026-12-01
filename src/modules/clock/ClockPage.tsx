@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeftRight, ShieldQuestion, X, ArrowLeft, Check, CheckCheck, CalendarX, Clock3, CloudCheck, CloudOff, Delete, Loader2, Lock, LogOut, Pause, Play, TriangleAlert, Trophy } from 'lucide-react';
+import { Hourglass, ArrowLeftRight, ShieldQuestion, X, ArrowLeft, Check, CheckCheck, CalendarX, Clock3, CloudCheck, CloudOff, Delete, Loader2, Lock, LogOut, Pause, Play, TriangleAlert, Trophy } from 'lucide-react';
 import { DisclaimerStrip } from '@/components/layout/Disclaimer';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Avatar } from '@/components/ui/misc';
@@ -8,7 +8,7 @@ import { CLOUD, syncQueue } from '@/data/cloud/runtime';
 import { isProjectActive } from '@/domain/purchasing';
 import { MAX_UPDATE_PHOTOS, updateService } from '@/domain/portal';
 import { PhotoPicker } from '@/components/ui/PhotoPicker';
-import { canClock, clockService, currentJobOf, isScheduledOn, entryMinutes, formatMinutes, jobProgress, needsReview, openEntryOf, verifyClockPin } from '@/domain/timeTracking';
+import { canClock, clockService, currentJobOf, isScheduledOn, phaseGate, entryMinutes, formatMinutes, jobProgress, needsReview, openEntryOf, verifyClockPin } from '@/domain/timeTracking';
 import { LOCALES, useI18n } from '@/i18n';
 import type { TranslationKey } from '@/i18n/types';
 import { cn } from '@/lib/cn';
@@ -346,7 +346,11 @@ function HomeStep({ employee, pin, onDone, onExit }: { employee: Employee; pin: 
           </section>
         ) : (
           phase &&
-          (!scheduledToday(job.id) ? (
+          (phaseGate(job, phase.id, phases, entries) !== 'ok' ? (
+            <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+              <Hourglass className="size-5 shrink-0" /> {t('clock.errors.awaitingApproval', { project: job.projectNumber })}
+            </p>
+          ) : !scheduledToday(job.id) ? (
             <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
               <CalendarX className="size-5 shrink-0" /> {t('clock.errors.notScheduled', { project: job.projectNumber })}
             </p>
@@ -428,12 +432,18 @@ function HomeStep({ employee, pin, onDone, onExit }: { employee: Employee; pin: 
         <>
           <h2 className="mb-2 text-base font-semibold text-slate-900 dark:text-white">{t('clock.confirm.yourProject')}</h2>
           {bigCard(current)}
+          {current.prog.next && phaseGate(current.p, current.prog.next.id, phases, entries) !== 'ok' ? (
+            <p className="mt-4 flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+              <Hourglass className="size-5 shrink-0" /> {t('clock.errors.awaitingApproval', { project: current.p.projectNumber })}
+            </p>
+          ) : (
           <button
             onClick={() => setConfirmId(current.p.id)}
             className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-green-600 text-lg font-semibold text-white shadow-lg active:scale-[0.99]"
           >
             <Play className="size-5 fill-current" /> {current.prog.next ? t('clock.startPhase', { phase: current.prog.next.name }) : t('clock.start')}
           </button>
+          )}
           {others.length > 0 && (
             <>
               <button

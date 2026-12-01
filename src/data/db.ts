@@ -360,6 +360,14 @@ export const db = {
       for (const p of repos.projects.getAll()) if (p.status === 'completed' && p.archived === undefined) repos.projects.update(p.id, { archived: true, archivedAt: new Date().toISOString() });
       // Pedidos de compra antigos: fornecedores por item vêm do catálogo (cotação válida vira preço) e da PO já registrada.
       migrateRequisitionSuppliers();
+      // Fase de avaliação (antes da cotação): sem nenhuma marcada, a primeira fase ativa (desmontagem) passa a ser.
+      {
+        const phases = repos.workPhases.getAll();
+        if (phases.length && phases.every((p) => p.assessment === undefined)) {
+          const first = [...phases].filter((p) => p.active).sort((a, b) => a.order - b.order)[0];
+          if (first) repos.workPhases.update(first.id, { assessment: true });
+        }
+      }
       // Cotação passou a ser DO PROJETO: copia uma vez a cotação do spindle para o projeto ligado (só se o spindle tem um único
       // projeto e o projeto ainda não tem cotação). `quoteMigrated` evita repetir depois que o usuário apagar.
       for (const sp of repos.spindles.getAll()) {
