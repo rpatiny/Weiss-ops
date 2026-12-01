@@ -17,9 +17,13 @@ ordens de compra (POs) e hub financeiro (spindles, cotações, forecast). Dados 
 | `npm run typecheck` | `tsc --noEmit` (TypeScript estrito)               |
 | `npm run build`     | Typecheck + build de produção em `dist/`          |
 | `npm run preview`   | Serve o build de produção                         |
+| `npm test`          | Testes das regras de negócio (Vitest, `src/domain/__tests__`) |
 | `npm run build:artifact` | Build + versão de arquivo único em `dist-artifact/spindleops.html` (para publicar como página hospedada) |
 
-**Regra:** ao final de cada fase/alteração relevante, `npm run build` deve passar sem erros.
+**Regra:** ao final de cada fase/alteração relevante, `npm run build` e `npm test` devem passar sem erros.
+**CI** (`.github/workflows/ci.yml`): a cada push/PR roda `npm ci` → typecheck → `npm test` → build. `.npmrc` tem `legacy-peer-deps=true`
+(o npm 10 trava resolvendo os peers opcionais do Vitest); por isso `react-is` (peer do Recharts) está declarado explicitamente.
+Etapa 5 do roadmap (go-live): o que depende das contas da empresa está em `docs/GO-LIVE.md`.
 
 ## Stack
 
