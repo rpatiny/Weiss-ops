@@ -240,7 +240,7 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
     seção "Quotation" na ficha (nº e valor travados depois de salvos — editar com confirmação). `projectQuote(project)` alimenta o card de
     Projects, a linha do tempo, a busca e o Excel (Schedule: Quote no./date/value/status). Migração única: a cotação do spindle é copiada
     para o projeto ligado se o spindle tiver UM projeto só (`quoteMigrated`). ⚠️ O Hub Financeiro (taxa de aprovação, carteira) ainda
-    usa as cotações dos spindles.
+    usava as cotações dos spindles — desde a etapa 3 lê as dos projetos (`financeUnits`).
   - **Horas previstas por fase** (`Project.phaseForecast`, horas por id de fase; campo numérico por fase ativa na ficha, opcional, com
     total). `forecastLevel` (até 75% ok · 75–90% âmbar · 90–100% laranja · >100% vermelho) + `ForecastMeter` ("3h20 / 4h00", barra,
     "faltam"/"+x acima") em Workshop hours → By project (cada fase e o total) e no card de Projects (chips coloridos por fase + total).
@@ -448,6 +448,15 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
   Concluir à mão (Office) não arquiva projeto com spindle (passa pelo Despacho); migração `archive-completed` agora roda uma vez só.
   Filtro "Active" de Projects = serviços abertos (inclui prontos/em trânsito). Meta ganhou `settings` (labour rate, margem, horas/dia —
   `getSettings`/`saveSettings`) e `migrations` (`once(id, fn)`).
+- **Etapa 3 do roadmap — Montador de cotação (01/12/2026)** (`domain/quotes.ts`, `calendar/QuoteBuilderDrawer.tsx`, botão "Build quote from
+  parts & hours" na seção Quotation da ficha): peças do projeto a custo de referência (`partUnitCost`: menor cotação válida do catálogo, senão
+  último valor pago; sem preço = £0 com aviso) + margem; mão de obra = horas previstas por fase ativa × taxa. Taxa/margem/horas por dia em
+  **Settings → Workshop rates** (`useWorkshopSettings`, padrão £85/h, 25%, 7,5 h; ajustáveis por cotação). "Use £X as the quote" grava valor,
+  nº `QUO-AAMM-NNN` (`nextQuoteNumber`) se não houver, data e `quoteBuild` (resumo). **Print quote / PDF** abre o documento Weiss (itens,
+  mão de obra por fase, total sem VAT, validade 30 dias). **Versões**: `quoteHistory` ganha uma entrada a cada mudança de nº/valor/situação
+  (montador ou ficha; lista "Quote versions" na ficha). **Hub Financeiro lê a cotação do projeto** (`financeUnits`: spindle recebe a cotação do
+  seu projeto; projetos com cotação e sem spindle entram como unidades "virtuais" que abrem o projeto). `updateProject` preserva do banco os
+  campos cuidados por outras telas (dispatch, quoteBuild, quoteHistory, portalToken, archived) — a ficha pode estar aberta com cópia antiga.
 - **Tour guiado / Help (01/12/2026)** (`components/tour/Tour.tsx`): interruptor **Help** no topo de todas as telas (`HelpToggle`,
   também "Guided tour" no rodapé do menu) liga/desliga 12 cartões flutuantes que seguem o fluxo (chegada → etapas → card → agenda →
   ponto/QR → cotação/aprovação → compras → logística → produção). Cada passo navega para a tela e destaca `[data-tour="…"]` (recorte

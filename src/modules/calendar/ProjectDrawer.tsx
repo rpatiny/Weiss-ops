@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, Check, ExternalLink, Lock, Plus, Save, Trash2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Calculator, Check, ExternalLink, Lock, Plus, Save, Trash2, UserPlus } from 'lucide-react';
 import { navigate } from '@/app/router';
 import { useCan } from '@/app/session';
 import { Button } from '@/components/ui/Button';
@@ -13,7 +13,9 @@ import { APP_CONFIG } from '@/lib/config';
 import { Avatar } from '@/components/ui/misc';
 import { useToast } from '@/components/ui/Toast';
 import { useCollection } from '@/data/hooks';
-import { enumOptions, serviceTypeLabel } from '@/domain/labels';
+import { enumLabel, enumOptions, serviceTypeLabel } from '@/domain/labels';
+import { QuoteBuilderDrawer } from './QuoteBuilderDrawer';
+import { formatCurrency } from '@/lib/format';
 import { StatusBadge } from '@/components/ui/Badge';
 import { jobStage } from '@/domain/timeTracking';
 import {
@@ -130,6 +132,8 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
   };
   const workPhases = useCollection('workPhases');
   const timeEntries = useCollection('timeEntries');
+  const users = useCollection('users');
+  const [building, setBuilding] = useState(false);
   const forecastPhases = useMemo(() => [...workPhases].filter((p) => p.active).sort((a, b) => a.order - b.order), [workPhases]);
   // Sugestões para o tipo de serviço (texto livre): os já usados + os nomes antigos.
   const serviceTypeSuggestions = useMemo(
@@ -384,7 +388,14 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
             {/* Cotação DO PROJETO (cada projeto tem a sua). Salva fica travada (editar = confirmação). */}
             <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
               <legend className="px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t('calendar.project.quoteTitle')}</legend>
-              <p className="-mt-1 text-xs text-slate-500">{t('calendar.project.quoteHint')}</p>
+              <div className="-mt-1 flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-slate-500">{t('calendar.project.quoteHint')}</p>
+                {project && (
+                  <Button size="sm" icon={Calculator} onClick={() => setBuilding(true)}>
+                    {t('quoteBuilder.open')}
+                  </Button>
+                )}
+              </div>
               <div className="grid gap-3 sm:grid-cols-4">
                 <Field label={t('calendar.project.quoteNumber')}>
                   {(id) => <ProtectedInput protect={!!project?.quoteRef} resetKey={project?.id} fieldLabel={t('calendar.project.quoteNumber')} id={id} name="quoteRef" className="font-mono" autoComplete="off" placeholder="QUO-…" value={draft.quoteRef ?? ''} onChange={(e) => set('quoteRef', e.target.value)} />}
@@ -419,6 +430,23 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                   )}
                 </Field>
               </div>
+              {!!project?.quoteHistory?.length && (
+                <details className="text-xs text-slate-500">
+                  <summary className="cursor-pointer select-none">{t('quoteBuilder.history', { count: project.quoteHistory.length })}</summary>
+                  <ol className="mt-2 space-y-1">
+                    {[...project.quoteHistory].reverse().map((h, i) => (
+                      <li key={i} className="flex flex-wrap gap-x-2 tabular-nums">
+                        <span>{new Date(h.at).toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })}</span>
+                        <span className="font-mono">{h.ref}</span>
+                        {h.value !== undefined && <span>{formatCurrency(h.value)}</span>}
+                        {h.status && <span>{enumLabel(t, 'quoteStatus', h.status)}</span>}
+                        {h.note === 'built' && <span className="text-slate-400">({t('quoteBuilder.builtTag')})</span>}
+                        <span className="text-slate-400">{users.find((u) => u.id === h.by)?.name ?? ''}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )}
             </fieldset>
             {draft.quoteStatus === 'approved' && !draft.customerPoRef?.trim() && (
               <p role="status" className="flex items-center gap-2 rounded-lg border border-orange-300 bg-orange-50 p-3 text-sm text-orange-900 dark:border-orange-800 dark:bg-orange-950/30 dark:text-orange-200">
@@ -506,6 +534,12 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
         {tab === 'history' && project && allowedTo('audit.view') && <ProjectHistoryTab project={project} />}
       </Drawer>
 
+      <QuoteBuilderDrawer
+        open={building}
+        project={project}
+        onClose={() => setBuilding(false)}
+        onApplied={(p) => setDraft((d) => ({ ...d, quoteRef: p.quoteRef, quoteDate: p.quoteDate, quoteValue: p.quoteValue, quoteStatus: p.quoteStatus }))}
+      />
       <ConfirmDialog
         open={confirmDelete}
         title={t('calendar.project.deleteTitle')}

@@ -22,6 +22,7 @@ import {
 } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { syncSpindleStage } from './timeTracking';
+import { quoteHistoryFor } from './quotes';
 import { assertCan } from '@/app/session';
 import type {
   Absence,
@@ -343,14 +344,18 @@ export const scheduleService = {
     return project;
   },
   updateProject(id: string, draft: ProjectDraft): Project {
-    assertCan('schedule.edit');
+    const user = assertCan('schedule.edit');
     const prev = repos.projects.getById(id);
-    const next = normalizeProjectDraft(draft);
+    // Campos cuidados por outras telas ficam como estão no banco (a ficha pode estar aberta com uma cópia antiga).
+    const { dispatch: _d, quoteBuild: _qb, quoteHistory: _qh, portalToken: _pt, archived: _a, archivedAt: _aa, ...fromDraft } = normalizeProjectDraft(draft);
+    const next = { ...fromDraft, dispatch: prev?.dispatch, quoteBuild: prev?.quoteBuild, quoteHistory: prev?.quoteHistory, portalToken: prev?.portalToken, archived: prev?.archived, archivedAt: prev?.archivedAt };
     // Concluído agora ⇒ vai para o arquivo (some das telas).
     // Concluído à mão ⇒ arquivo, exceto quando há uma unidade a devolver (spindle): essa passa antes pelo Despacho.
     const needsDispatch = !!(next.spindleId ?? prev?.spindleId) && !prev?.dispatch?.deliveredDate;
     const archive = next.status === 'completed' && prev?.status !== 'completed' && !needsDispatch ? { archived: true, archivedAt: new Date().toISOString() } : {};
-    const saved = repos.projects.update(id, { ...next, ...archive });
+    // Versões da cotação: cada mudança de nº/valor/situação fica no histórico.
+    const h = quoteHistoryFor(prev, next, user.id);
+    const saved = repos.projects.update(id, { ...next, ...archive, ...(h ? { quoteHistory: [...(prev?.quoteHistory ?? []), h] } : {}) });
     // Cotação enviada/aprovada/recusada move o spindle junto (avaliação → cotado → aprovado…).
     syncSpindleStage(id);
     return saved;

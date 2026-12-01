@@ -1,3 +1,4 @@
+import { WorkshopRatesSection } from './WorkshopRatesSection';
 import { useState } from 'react';
 import { Boxes, Building2, History, Camera, Images, FileInput, Globe2, ListOrdered, Timer, UserCog, CalendarRange, ClipboardList, Cog, Truck, Database, FolderKanban, Palmtree, RotateCcw, Trash2, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -87,6 +88,8 @@ export function SettingsPage() {
             ))}
           </div>
         </section>
+
+        {allowed('financial.edit') && <WorkshopRatesSection />}
 
         {allowed('data.manage') && (
         <section className="card p-5">

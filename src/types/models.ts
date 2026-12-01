@@ -130,6 +130,20 @@ export interface Project {
   quoteMigrated?: boolean;
   /** Despacho (Logística): embalado e enviado ao cliente; entregue fecha o serviço. */
   dispatch?: DispatchInfo;
+  /** Resumo do último cálculo do montador de cotação (peças + mão de obra + margem). */
+  quoteBuild?: { at: string; by: ID; labourRate: number; marginPct: number; partsCost: number; partsSell: number; labourHours: number; labourCost: number; total: number };
+  /** Versões da cotação (nº/valor/situação a cada mudança). */
+  quoteHistory?: QuoteHistoryEntry[];
+}
+
+export interface QuoteHistoryEntry {
+  at: string;
+  by: ID;
+  ref: string;
+  value?: number;
+  status?: QuoteStatus;
+  /** 'built' = valor vindo do montador. */
+  note?: string;
 }
 
 export interface DispatchInfo {

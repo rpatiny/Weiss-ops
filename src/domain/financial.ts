@@ -7,10 +7,54 @@ import { repos } from '@/data/db';
 import type { TranslationKey } from '@/i18n/types';
 import { addMonths, monthKey, startOfMonth, todayISO } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import type { ForecastItem, PurchaseOrder, SpindleUnit } from '@/types/models';
+import type { ForecastItem, Project, PurchaseOrder, SpindleStatus, SpindleUnit } from '@/types/models';
 import { findPOByRef } from './schedule';
 
 /** Valor ponderado do forecast = valor estimado × probabilidade. */
+/**
+ * Unidades do Hub Financeiro com a cotação DO PROJETO (etapa 3): cada spindle recebe a cotação do seu projeto mais recente com
+ * cotação; projetos com cotação e sem spindle (ex.: visita, instalação) entram como unidades "virtuais". Assim taxa de aprovação,
+ * carteira, entregas e ranking usam a mesma fonte que a ficha do projeto.
+ */
+export type FinanceUnit = SpindleUnit & { projectId?: string; virtual?: boolean };
+
+function virtualStatus(p: Project): SpindleStatus {
+  if (p.dispatch?.deliveredDate) return 'delivered';
+  if (p.status === 'completed') return 'testing';
+  if (p.status === 'in_progress') return 'in_repair';
+  return p.quoteStatus === 'approved' ? 'approved' : p.quoteStatus === 'declined' ? 'declined' : p.quoteStatus === 'sent' ? 'quoted' : 'under_evaluation';
+}
+
+export function financeUnits(spindles: readonly SpindleUnit[], projects: readonly Project[]): FinanceUnit[] {
+  const quoted = projects.filter((p) => p.quoteRef?.trim() && p.status !== 'canceled');
+  const latest = new Map<string, Project>();
+  for (const p of quoted) if (p.spindleId && (p.quoteDate ?? '') >= (latest.get(p.spindleId)?.quoteDate ?? '')) latest.set(p.spindleId, p);
+  const real: FinanceUnit[] = spindles.map((s) => {
+    const p = latest.get(s.id);
+    return p ? { ...s, projectId: p.id, quoteNumber: p.quoteRef!.trim(), quoteDate: p.quoteDate, quotedValue: p.quoteValue ?? 0, quoteStatus: p.quoteStatus ?? 'pending' } : s;
+  });
+  const virtual: FinanceUnit[] = quoted
+    .filter((p) => !p.spindleId)
+    .map((p) => ({
+      id: `prj:${p.id}`,
+      projectId: p.id,
+      virtual: true,
+      clientId: p.clientId,
+      serialNumber: p.projectNumber,
+      model: p.serviceType,
+      manufacturer: '',
+      customer: p.customer,
+      receivedDate: p.quoteDate ?? todayISO(),
+      quoteNumber: p.quoteRef!.trim(),
+      quoteDate: p.quoteDate,
+      quotedValue: p.quoteValue ?? 0,
+      quoteStatus: p.quoteStatus ?? 'pending',
+      status: virtualStatus(p),
+      deliveryDate: p.dispatch?.deliveredDate,
+    }));
+  return [...real, ...virtual];
+}
+
 export const weightedValue = (f: Pick<ForecastItem, 'estimatedValue' | 'probability'>) => (f.estimatedValue || 0) * ((f.probability || 0) / 100);
 
 /** Valor faturado efetivo de uma unidade entregue (faturado informado, senão o cotado). */

@@ -17,6 +17,7 @@ import {
   monthlySeries,
   quoteStats,
   weightedValue,
+  financeUnits,
 } from '@/domain/financial';
 import { enumLabel, enumOptions } from '@/domain/labels';
 import { useI18n } from '@/i18n';
@@ -52,6 +53,9 @@ export function FinancialPage() {
   }, [openParam]);
 
   const canEdit = allowed('financial.edit');
+
+  // Unidade "virtual" (projeto com cotação e sem spindle) abre o projeto; spindle abre a ficha do spindle.
+  const openUnit = (id: string) => (id.startsWith('prj:') ? navigate('/calendar', { open: id.slice(4) }) : setSpindle({ id }));
 
   return (
     <>
@@ -90,10 +94,10 @@ export function FinancialPage() {
         ))}
       </div>
 
-      {tab === 'overview' && <Overview onOpenSpindle={(id) => setSpindle({ id })} />}
-      {tab === 'spindles' && <SpindlesTab onOpen={(id) => setSpindle({ id })} />}
-      {tab === 'quotes' && <QuotesTab onOpen={(id) => setSpindle({ id })} />}
-      {tab === 'deliveries' && <DeliveriesTab onOpen={(id) => setSpindle({ id })} />}
+      {tab === 'overview' && <Overview onOpenSpindle={openUnit} />}
+      {tab === 'spindles' && <SpindlesTab onOpen={openUnit} />}
+      {tab === 'quotes' && <QuotesTab onOpen={openUnit} />}
+      {tab === 'deliveries' && <DeliveriesTab onOpen={openUnit} />}
       {tab === 'forecast' && <ForecastTab onOpen={(id) => setFc({ id })} />}
 
       <SpindleDrawer open={!!spindle} spindleId={spindle?.id} onClose={() => setSpindle(null)} />
@@ -106,7 +110,7 @@ export function FinancialPage() {
 
 function Overview({ onOpenSpindle }: { onOpenSpindle: (id: string) => void }) {
   const { t } = useI18n();
-  const spindles = useCollection('spindles');
+  const spindles = useFinanceUnits();
   const forecast = useCollection('forecast');
   const today = todayISO();
 
@@ -207,7 +211,7 @@ function Overview({ onOpenSpindle }: { onOpenSpindle: (id: string) => void }) {
 
 function SpindlesTab({ onOpen }: { onOpen: (id: string) => void }) {
   const { t } = useI18n();
-  const spindles = useCollection('spindles');
+  const spindles = useFinanceUnits().filter((u) => !u.virtual);
   const pos = useCollection('purchaseOrders');
   const projects = useCollection('projects');
   const [query, setQuery] = useState('');
@@ -293,11 +297,18 @@ function SpindlesTab({ onOpen }: { onOpen: (id: string) => void }) {
   );
 }
 
+/** Unidades do Hub com a cotação do projeto (ver `financeUnits`). */
+function useFinanceUnits() {
+  const spindles = useCollection('spindles');
+  const projects = useCollection('projects');
+  return useMemo(() => financeUnits(spindles, projects), [spindles, projects]);
+}
+
 // ───────────── Cotações ─────────────
 
 function QuotesTab({ onOpen }: { onOpen: (id: string) => void }) {
   const { t } = useI18n();
-  const spindles = useCollection('spindles');
+  const spindles = useFinanceUnits();
   const qs = quoteStats(spindles);
   const columns: QuoteStatus[] = ['pending', 'sent', 'approved', 'declined'];
 
@@ -325,7 +336,7 @@ function QuotesTab({ onOpen }: { onOpen: (id: string) => void }) {
                 <ul className="divide-y divide-slate-100 dark:divide-slate-800">
                   {items.map((s) => (
                     <li key={s.id}>
-                      <button type="button" onClick={() => onOpen(s.id)} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/40">
+                      <button type="button" onClick={() => (s.virtual && s.projectId ? navigate('/calendar', { open: s.projectId }) : onOpen(s.id))} className="block w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50 dark:hover:bg-slate-800/40">
                         <p className="flex justify-between gap-2">
                           <span className="font-mono text-xs">{s.quoteNumber || s.serialNumber}</span>
                           <span className="font-semibold tabular-nums">{s.quotedValue ? formatCurrency(s.quotedValue) : '—'}</span>
@@ -351,7 +362,7 @@ function QuotesTab({ onOpen }: { onOpen: (id: string) => void }) {
 
 function DeliveriesTab({ onOpen }: { onOpen: (id: string) => void }) {
   const { t } = useI18n();
-  const spindles = useCollection('spindles');
+  const spindles = useFinanceUnits();
   const [ym, setYm] = useState(monthKey(todayISO()));
   const m = deliveredIn(spindles, ym);
 
