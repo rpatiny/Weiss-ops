@@ -39,6 +39,7 @@ import { addBusinessDays, businessDaysBetween, snapBackward, snapForward, todayI
 import { formatDate } from '@/lib/format';
 import type { ProjectAssignment } from '@/types/models';
 import { MaterialsTab } from './MaterialsTab';
+import { useModules } from '@/app/modules';
 import { CustomerReportTab } from '@/modules/portal/CustomerReportTab';
 import { ProjectHistoryTab } from './ProjectHistoryTab';
 
@@ -71,7 +72,9 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
   const toast = useToast();
   const allowedTo = useCan();
   const readOnly = !allowedTo('schedule.edit');
-  const canReviewPortal = allowedTo('portal.review');
+  const on = useModules();
+  const canReviewPortal = allowedTo('portal.review') && on('portal');
+  const showStage = on('timesheet') || on('financial');
   const projectUpdates = useCollection('projectUpdates');
   const pendingReport = projectUpdates.filter((u) => u.projectId === initialId && u.status === 'pending').length;
   const projects = useCollection('projects');
@@ -183,7 +186,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const errs = validateProject(draft, projects, projectId);
-    if (!errs.customer && !findClientByName(draft.customer, clients)) errs.customer = 'clients.validation.notRegistered';
+    if (on('customers') && !errs.customer && !findClientByName(draft.customer, clients)) errs.customer = 'clients.validation.notRegistered';
     setErrors(errs);
     if (Object.keys(errs).length) {
       setTab('details');
@@ -211,7 +214,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
     toast.success(t('calendar.toast.created'));
     // Mantém o drawer aberto para cadastrar materiais/equipe.
     setProjectId(created.id);
-    setTab('materials');
+    setTab(on('purchasing') ? 'materials' : 'team');
   };
 
   const remove = () => {
@@ -225,7 +228,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
   const tabs: { id: ProjectTab; label: string; disabled?: boolean; count?: number }[] = [
     { id: 'details', label: t('calendar.project.tabs.details') },
     { id: 'team', label: t('calendar.project.tabs.team'), disabled: !project, count: projAssignments.length },
-    { id: 'materials', label: t('calendar.project.tabs.materials'), disabled: !project, count: project?.materials.length },
+    ...(on('purchasing') ? [{ id: 'materials' as const, label: t('calendar.project.tabs.materials'), disabled: !project, count: project?.materials.length }] : []),
     // Relatório do cliente (Office/Master revisam e aprovam o que o cliente vê).
     ...(canReviewPortal ? [{ id: 'report' as const, label: t('portal.tab'), disabled: !project, count: pendingReport || undefined }] : []),
     // Histórico de mudanças: só Master.
@@ -243,7 +246,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
             <span className="flex items-center gap-2">
               <span className="size-3 rounded-full" style={{ backgroundColor: draft.color }} />
               {t('calendar.project.editTitle', { number: project.projectNumber })}
-              <StatusBadge kind="jobStage" value={jobStage(project, workPhases, timeEntries)} />
+              {showStage && <StatusBadge kind="jobStage" value={jobStage(project, workPhases, timeEntries)} />}
             </span>
           ) : (
             t('calendar.project.newTitle')
@@ -302,9 +305,9 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                 {(id) => <ProtectedInput protect={!!project} resetKey={project?.id} fieldLabel={t('calendar.project.customer')} id={id} name="customer" value={draft.customer} onChange={(e) => set('customer', e.target.value)} list="project-customers" placeholder={t('calendar.project.customerPlaceholder')} invalid={!!errors.customer} autoFocus={!project} />}
               </Field>
             </div>
-            {client && <DeliverTo client={client} compact />}
+            {on('customers') && client && <DeliverTo client={client} compact />}
             <datalist id="project-customers">
-              {[...knownCustomers.keys()].sort().map((c) => (
+              {[...new Set([...knownCustomers.keys(), ...(on('customers') ? [] : projects.map((p) => p.customer))])].filter(Boolean).sort().map((c) => (
                 <option key={c} value={c} />
               ))}
             </datalist>
@@ -354,6 +357,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
               )}
             </Field>
             {/* Horas previstas por fase: comparadas com as horas do ponto (a cor muda perto/acima do previsto). */}
+            {on('timesheet') && (
             <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
               <legend className="px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t('calendar.project.forecastTitle')}</legend>
               <p className="-mt-1 text-xs text-slate-500">{t('calendar.project.forecastHint')}</p>
@@ -386,6 +390,9 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                 {t('calendar.project.forecastTotal', { h: forecastPhases.reduce((s, ph) => s + (draft.phaseForecast?.[ph.id] ?? 0), 0) })}
               </p>
             </fieldset>
+            )}
+            {/* Cotação, PO do cliente e spindle: módulo Financeiro. */}
+            {on('financial') && (<>
             {/* Cotação DO PROJETO (cada projeto tem a sua). Salva fica travada (editar = confirmação). */}
             <fieldset className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
               <legend className="px-1 text-sm font-semibold text-slate-700 dark:text-slate-200">{t('calendar.project.quoteTitle')}</legend>
@@ -497,6 +504,7 @@ export function ProjectDrawer({ open, projectId: initialId, initialTab = 'detail
                 ))}
               </datalist>
             </div>
+            </>)}
 
             {!project && (
               <fieldset className="space-y-4 rounded-lg border border-slate-200 p-4 dark:border-slate-800">
@@ -569,6 +577,7 @@ function TeamTab({
   const employees = useCollection('employees');
   const absences = useCollection('absences');
   const allAssignments = useCollection('assignments');
+  const on = useModules();
   const empById = new Map(employees.map((e) => [e.id, e]));
   const start0 = snapForward(items.at(-1)?.endDate ?? todayISO());
   const [add, setAdd] = useState({ employeeId: '', startDate: start0, endDate: addBusinessDays(start0, 2) });
@@ -664,7 +673,7 @@ function TeamTab({
         </ul>
       )}
 
-      <PlanningHint projectId={projectId} onUse={(startDate, endDate) => setAdd((a) => ({ ...a, startDate, endDate }))} />
+      {on('timesheet') && <PlanningHint projectId={projectId} onUse={(startDate, endDate) => setAdd((a) => ({ ...a, startDate, endDate }))} />}
       <div className="space-y-3 rounded-lg border border-dashed border-slate-300 p-3 dark:border-slate-700">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <UserPlus className="size-4 text-slate-400" /> {t('calendar.project.addAssignment')}

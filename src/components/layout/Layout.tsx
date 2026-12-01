@@ -14,7 +14,8 @@ import { navigate, useRoute } from '@/app/router';
 import { useTheme } from '@/app/theme';
 import { LOCALES, useI18n } from '@/i18n';
 import { cn } from '@/lib/cn';
-import { NAV_FOOTER, navSections, type NavItem } from './nav';
+import { footerItems, navSections, type NavItem } from './nav';
+import { useModules } from '@/app/modules';
 import { BrandLogo } from './BrandLogo';
 import { enterLandscape, exitLandscape } from '@/app/landscape';
 import { usePersistentState } from '@/lib/usePersistentState';
@@ -119,13 +120,14 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   const myUpdates = useRequesterUpdates();
   const myExtUpdates = useRequesterExtensionUpdates();
   const myRejections = useRequesterRejections();
+  const on = useModules();
   return (
     <div className="flex h-full flex-col">
       <div className="px-4 py-5">
         <Brand />
       </div>
       <nav className="flex-1 space-y-1 overflow-y-auto px-3" aria-label="Main">
-        {navSections(user?.role).map((section, i) => (
+        {navSections(user?.role, on).map((section, i) => (
           <div key={section.id} className={cn('space-y-1', i > 0 && 'pt-4')}>
             <p className="px-3 pb-1 text-[11px] font-semibold tracking-wider text-slate-500 uppercase">{t(section.labelKey)}</p>
             {section.items.map((item) => (
@@ -134,7 +136,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
                 item={item}
                 active={path === item.path}
                 onNavigate={onNavigate}
-                badge={item.path === '/purchase-orders' ? pending : item.path === '/extensions' ? pendingExt : item.path === '/shopfloor' ? pendingShopfloor : item.path === '/dispatch' ? pendingDispatch : item.path === '/projects' ? pendingReview : undefined}
+                badge={item.path === '/purchase-orders' ? pending : item.path === '/extensions' ? pendingExt : item.path === '/shopfloor' ? pendingShopfloor : item.path === '/dispatch' ? pendingDispatch : item.path === '/projects' && on('portal') ? pendingReview : undefined}
                 goodBadge={item.path === '/purchase-orders' ? myUpdates : item.path === '/extensions' ? myExtUpdates : undefined}
                 warnBadge={item.path === '/purchase-orders' ? myRejections.requisitions : item.path === '/extensions' ? myRejections.extensions : undefined}
               />
@@ -143,7 +145,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
         ))}
       </nav>
       <div className="space-y-1 border-t border-slate-800 px-3 py-3">
-        {NAV_FOOTER.map((item) => (
+        {footerItems(on).map((item) => (
           <NavLink key={item.path} item={item} active={path === item.path} onNavigate={onNavigate} />
         ))}
         <button

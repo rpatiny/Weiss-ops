@@ -1,3 +1,4 @@
+import { useModules } from '@/app/modules';
 import { useEffect, useMemo, useState } from 'react';
 import { AlertTriangle, CalendarRange, Check, ChevronDown, ChevronLeft, ChevronRight, FolderKanban, GripVertical, Package, Palmtree, Plus, Search, Users, X, Tv } from 'lucide-react';
 import { clearParams, useRoute } from '@/app/router';
@@ -101,14 +102,18 @@ export function SchedulePage() {
   const { start, end, days } = useMemo(() => getVisibleDays(view, anchor), [view, anchor]);
 
   /** Resumo de materiais por projeto. */
+  const on = useModules();
+  const purchasingOn = on('purchasing');
   const materials = useMemo(() => {
     const m = new Map<string, MaterialSummary>();
+    // Compras desligado: sem indicador de materiais nas barras nem KPI.
+    if (!purchasingOn) return m;
     for (const p of projects) {
       const first = assignments.filter((a) => a.projectId === p.id).map((a) => a.startDate).sort()[0];
       m.set(p.id, summarizeMaterials(materialViews(p, poById, first, today)));
     }
     return m;
-  }, [projects, assignments, poById, today]);
+  }, [projects, assignments, poById, today, purchasingOn]);
 
   // Alocações visíveis após filtros.
   const visible = useMemo(
@@ -268,14 +273,14 @@ export function SchedulePage() {
 
       <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t('calendar.stats.projects')} value={periodProjects.size} icon={FolderKanban} tone="info" />
-        <StatCard
+        {purchasingOn && <StatCard
           label={t('calendar.stats.materialsPending')}
           value={pendingMaterials}
           icon={Package}
           tone={pendingMaterials ? 'warning' : 'default'}
           onClick={() => setOnlyMaterials((v) => !v)}
           hint={onlyMaterials ? t('calendar.stats.filterActive') : undefined}
-        />
+        />}
         <StatCard
           label={t('calendar.stats.conflicts')}
           value={periodConflicts}

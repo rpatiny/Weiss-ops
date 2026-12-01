@@ -50,6 +50,7 @@ import { HoursReportButton } from '@/modules/timesheet/HoursReportButton';
 import { TypeToConfirm } from '@/components/ui/TypeToConfirm';
 import { useToast } from '@/components/ui/Toast';
 import { scheduleService } from '@/domain/schedule';
+import { useModules } from '@/app/modules';
 
 type Filter = 'active' | 'finished' | 'all';
 const FILTERS: Filter[] = ['active', 'finished', 'all'];
@@ -71,7 +72,11 @@ export function ProjectsPage() {
   const canEditProjects = useCan()('schedule.edit');
   const [drawer, setDrawer] = useState<{ id?: string; tab?: ProjectTab } | null>(null);
   const [receiving, setReceiving] = useState(false);
-  const [stageFilter, setStageFilter] = usePersistentState<JobStage | 'all'>('projects.stage', 'all');
+  const [stageFilterRaw, setStageFilter] = usePersistentState<JobStage | 'all'>('projects.stage', 'all');
+  // Etapas do serviço só fazem sentido com horas (ponto) ou cotação (financeiro) ligados.
+  const on = useModules();
+  const showStages = on('timesheet') || on('financial');
+  const stageFilter = showStages ? stageFilterRaw : 'all';
 
   const dossiers = useMemo(() => {
     const byProject = new Map<string, ProjectAssignment[]>();
@@ -100,7 +105,7 @@ export function ProjectsPage() {
   const kpis = {
     active: active.length,
     // Em produção = etapa do serviço (horas em fase de produção), não só o período na agenda.
-    inProduction: active.filter((d) => jobStage(d.project, workPhases, timeEntries) === 'in_production').length,
+    inProduction: active.filter((d) => (showStages ? jobStage(d.project, workPhases, timeEntries) === 'in_production' : d.phase === 'in_production')).length,
     waiting: active.filter((d) => d.pending.length > 0).length,
     atRisk: active.filter((d) => d.readiness.status === 'at_risk').length,
   };
@@ -134,9 +139,11 @@ export function ProjectsPage() {
               <Button icon={Plus} onClick={() => setDrawer({})}>
                 {t('calendar.newProject')}
               </Button>
-              <Button variant="primary" icon={PackageOpen} onClick={() => setReceiving(true)} data-tour="receive-unit">
-                {t('intake.title')}
-              </Button>
+              {on('financial') && (
+                <Button variant="primary" icon={PackageOpen} onClick={() => setReceiving(true)} data-tour="receive-unit">
+                  {t('intake.title')}
+                </Button>
+              )}
             </>
           )
         }
@@ -145,8 +152,8 @@ export function ProjectsPage() {
       <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard icon={FolderKanban} label={t('projects.kpis.active')} value={kpis.active} />
         <StatCard icon={Hammer} tone="info" label={t('projects.kpis.inProduction')} value={kpis.inProduction} />
-        <StatCard icon={Truck} tone="warning" label={t('projects.kpis.waiting')} value={kpis.waiting} />
-        <StatCard icon={AlertTriangle} tone={kpis.atRisk ? 'danger' : 'default'} label={t('projects.kpis.atRisk')} value={kpis.atRisk} />
+        {on('purchasing') && <StatCard icon={Truck} tone="warning" label={t('projects.kpis.waiting')} value={kpis.waiting} />}
+        {on('purchasing') && <StatCard icon={AlertTriangle} tone={kpis.atRisk ? 'danger' : 'default'} label={t('projects.kpis.atRisk')} value={kpis.atRisk} />}
       </div>
 
       <div className="card mb-6 flex flex-col gap-3 p-3 sm:flex-row sm:items-center">
@@ -172,6 +179,7 @@ export function ProjectsPage() {
       </div>
 
       {/* Etapas do serviço: onde cada unidade está (clique filtra). */}
+      {showStages && (
       <div className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1" role="group" aria-label={t('projects.stages')} data-tour="stage-chips">
         {(['all', ...JOB_STAGES, 'declined'] as const).map((s) => {
           const count = s === 'all' ? [...stageCounts.values()].reduce((a, b) => a + b, 0) : (stageCounts.get(s) ?? 0);
@@ -192,6 +200,7 @@ export function ProjectsPage() {
           );
         })}
       </div>
+      )}
 
       {visible.length === 0 ? (
         <EmptyState icon={FolderKanban} title={t('projects.empty')} description={t('projects.emptyHint')} />
@@ -227,7 +236,8 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
   const { t } = useI18n();
   const [showHistory, setShowHistory] = useState(false);
   const can = useCan();
-  const canReviewPortal = can('portal.review');
+  const on = useModules();
+  const canReviewPortal = can('portal.review') && on('portal');
   const client = useCollection('clients').find((c) => c.id === d.project.clientId);
   const canSeeHistory = can('audit.view');
   const pendingReport = useCollection('projectUpdates').filter((u) => u.projectId === d.project.id && u.status === 'pending').length;
@@ -248,16 +258,17 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
             {project.description && <p className="line-clamp-1 text-sm text-slate-500">{project.description}</p>}
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <StatusBadge kind="jobStage" value={stage} />
-            {isProjectActive(project) && d.materials.length > 0 && <StatusBadge kind="readiness" value={d.readiness.status} />}
+            {(on('timesheet') || on('financial')) && <StatusBadge kind="jobStage" value={stage} />}
+            {on('purchasing') && isProjectActive(project) && d.materials.length > 0 && <StatusBadge kind="readiness" value={d.readiness.status} />}
           </div>
         </header>
 
         {/* Entrega (Logística) */}
-        {client && <DeliverTo client={client} compact />}
+        {on('customers') && client && <DeliverTo client={client} compact />}
 
         {/* Fatos principais */}
         <dl className="grid gap-3 sm:grid-cols-2">
+          {on('financial') && (<>
           <Fact icon={FileText} label={t('projects.quote')}>
             {d.quote ? (
               <>
@@ -285,7 +296,8 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
               <Muted>{t('projects.noCustomerPO')}</Muted>
             )}
           </Fact>
-          {project.dispatch && (
+          </>)}
+          {on('dispatch') && project.dispatch && (
             <Fact icon={Truck} label={t('dispatch.card.title')} className="sm:col-span-2">
               <span className="font-mono">{project.dispatch.deliveryNote}</span> · {project.dispatch.carrier} · {formatDate(project.dispatch.dispatchDate)}
               {project.dispatch.deliveredDate && <> · ✓ {formatDate(project.dispatch.deliveredDate)}</>}
@@ -318,6 +330,7 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
               <Muted>{t('projects.notScheduled')}</Muted>
             )}
           </Fact>
+          {on('timesheet') && (
           <Fact icon={Timer} label={t('projects.hours')} className="sm:col-span-2">
             {!job.started ? (
               <Muted>{t('projects.noHours')}</Muted>
@@ -375,9 +388,11 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
               </>
             )}
           </Fact>
+          )}
         </dl>
 
         {/* Materiais */}
+        {on('purchasing') && (
         <section>
           <div className="mb-2 flex items-center justify-between gap-2">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold tracking-wide text-slate-500 uppercase">
@@ -412,6 +427,7 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
             </>
           )}
         </section>
+        )}
 
         {/* Histórico */}
         {d.timeline.length > 0 && (
@@ -432,7 +448,7 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
           <ActionBtn icon={CalendarRange} onClick={() => navigate('/calendar', { open: project.id })}>
             {t('projects.open.schedule')}
           </ActionBtn>
-          {spindle && (
+          {on('financial') && spindle && (
             <ActionBtn icon={Cog} onClick={() => navigate('/financial', { open: spindle.id })}>
               {t('projects.open.financial')}
             </ActionBtn>
@@ -448,7 +464,7 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
               {pendingReport > 0 && <span className="rounded-full bg-amber-400 px-1.5 text-[10px] font-bold text-amber-950 tabular-nums">{pendingReport}</span>}
             </ActionBtn>
           )}
-          {d.requisitions[0] && (
+          {on('purchasing') && d.requisitions[0] && (
             <ActionBtn icon={Truck} onClick={() => navigate('/purchase-orders', { req: d.requisitions[d.requisitions.length - 1]!.req.id })}>
               {t('projects.open.purchasing')}
             </ActionBtn>
@@ -582,6 +598,7 @@ function ActionBtn({ icon: Icon, children, onClick }: { icon: LucideIcon; childr
 function ArchiveSection({ items, canEdit, onOpen }: { items: ProjectDossier[]; canEdit: boolean; onOpen: (id: string) => void }) {
   const { t } = useI18n();
   const toast = useToast();
+  const timesheetOn = useModules()('timesheet');
   const [open, setOpen] = usePersistentState<boolean>('projects.archiveOpen', false, (v): v is boolean => typeof v === 'boolean');
   const [restoring, setRestoring] = useState<ProjectDossier>();
   return (
@@ -607,7 +624,7 @@ function ArchiveSection({ items, canEdit, onOpen }: { items: ProjectDossier[]; c
                   <span className="block truncate text-xs text-slate-500">{d.project.description}</span>
                 </button>
                 <span className="text-xs text-slate-500">{d.project.archivedAt ? t('projects.archive.archivedOn', { date: formatDate(d.project.archivedAt.slice(0, 10)) }) : ''}</span>
-                <HoursReportButton projectId={d.project.id} />
+                {timesheetOn && <HoursReportButton projectId={d.project.id} />}
                 {canEdit && (
                   <Button size="sm" icon={ArchiveRestore} onClick={() => setRestoring(d)}>
                     {t('projects.archive.restore')}

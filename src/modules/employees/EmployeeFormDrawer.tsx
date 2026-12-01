@@ -1,3 +1,4 @@
+import { useModules } from '@/app/modules';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { CalendarClock, Check, Palmtree, Save } from 'lucide-react';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
@@ -80,7 +81,9 @@ export function EmployeeFormDrawer({ open, employee, onClose }: Props) {
   const colorTakenBy = employees.find((e) => e.id !== employee?.id && e.color.toLowerCase() === draft.color.toLowerCase());
 
   // PIN do ponto direto na ficha (antes só em Horas da oficina → Ajustes). Em branco = mantém o atual.
-  const canSetPin = useCan()('time.manage');
+  const timesheetOn = useModules()('timesheet');
+  const canTime = useCan()('time.manage');
+  const canSetPin = timesheetOn && canTime;
   const [clockPin, setClockPin] = useState('');
   const [pinError, setPinError] = useState(false);
   useEffect(() => {

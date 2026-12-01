@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useModules, type ModuleId } from '@/app/modules';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { ArrowLeft, ArrowRight, Compass, X } from 'lucide-react';
 import { navigate, useRoute, type RoutePath } from '@/app/router';
 import { useI18n } from '@/i18n';
@@ -17,21 +18,23 @@ interface TourStep {
   /** Valor de `data-tour` do elemento destacado. */
   target?: string;
   key: string;
+  /** Passo só aparece com este módulo ligado. */
+  module?: ModuleId;
 }
 
-const STEPS: TourStep[] = [
+const ALL_STEPS: TourStep[] = [
   { key: 'welcome' },
-  { route: '/projects', target: 'receive-unit', key: 'receive' },
-  { route: '/projects', target: 'stage-chips', key: 'stages' },
+  { route: '/projects', target: 'receive-unit', key: 'receive', module: 'financial' },
+  { route: '/projects', target: 'stage-chips', key: 'stages', module: 'financial' },
   { route: '/projects', target: 'project-card', key: 'card' },
   { route: '/calendar', target: 'project-tray', key: 'tray' },
   { route: '/calendar', target: 'gantt', key: 'gantt' },
-  { route: '/timesheet', target: 'shop-qr', key: 'clock' },
-  { route: '/projects', target: 'project-card', key: 'quote' },
-  { route: '/purchase-orders', target: 'new-requisition', key: 'requisition' },
-  { route: '/purchase-orders', target: 'purchasing-kpis', key: 'logistics' },
-  { route: '/timesheet', target: 'hours-by-project', key: 'production' },
-  { route: '/dispatch', target: 'dispatch-tabs', key: 'dispatch' },
+  { route: '/timesheet', target: 'shop-qr', key: 'clock', module: 'timesheet' },
+  { route: '/projects', target: 'project-card', key: 'quote', module: 'financial' },
+  { route: '/purchase-orders', target: 'new-requisition', key: 'requisition', module: 'purchasing' },
+  { route: '/purchase-orders', target: 'purchasing-kpis', key: 'logistics', module: 'purchasing' },
+  { route: '/timesheet', target: 'hours-by-project', key: 'production', module: 'timesheet' },
+  { route: '/dispatch', target: 'dispatch-tabs', key: 'dispatch', module: 'dispatch' },
   { key: 'finish' },
 ];
 
@@ -88,6 +91,8 @@ export function TourOverlay() {
   const mobile = useIsMobile();
   const { path } = useRoute();
   const { active, index } = useTourState();
+  const on = useModules();
+  const STEPS = useMemo(() => ALL_STEPS.filter((x) => !x.module || on(x.module)), [on]);
   const step = STEPS[index];
   const [rect, setRect] = useState<Rect | null>(null);
   const [searching, setSearching] = useState(false);
@@ -95,7 +100,7 @@ export function TourOverlay() {
   const [cardSize, setCardSize] = useState({ w: 360, h: 220 });
 
   const close = useCallback(() => setState({ active: false, index: 0 }), []);
-  const go = useCallback((i: number) => setState({ active: true, index: Math.max(0, Math.min(STEPS.length - 1, i)) }), []);
+  const go = useCallback((i: number) => setState({ active: true, index: Math.max(0, Math.min(STEPS.length - 1, i)) }), [STEPS.length]);
 
   // Vai para a tela do passo.
   useEffect(() => {

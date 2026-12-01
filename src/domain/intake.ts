@@ -1,3 +1,4 @@
+import { isModuleOn } from '@/app/modules';
 /**
  * Entrada da unidade ("Receive unit"): o spindle/motor chega e, num só passo, cadastra a unidade (Financial Hub) e abre o
  * projeto ligado a ela na etapa "Recebido". Fotos de chegada viram uma atualização pendente do relatório do cliente.
@@ -30,7 +31,7 @@ export type IntakeErrors = Partial<Record<keyof IntakeDraft, TranslationKey>>;
 export function validateIntake(d: IntakeDraft): IntakeErrors {
   const e: IntakeErrors = {};
   if (!d.customer.trim()) e.customer = 'calendar.validation.customerRequired';
-  else if (!findClientByName(d.customer, repos.clients.getAll())) e.customer = 'clients.validation.notRegistered';
+  else if (isModuleOn('customers') && !findClientByName(d.customer, repos.clients.getAll())) e.customer = 'clients.validation.notRegistered';
   if (!d.serialNumber.trim()) e.serialNumber = 'financial.validation.serialRequired';
   else if (repos.spindles.getAll().some((s) => s.serialNumber.trim().toLowerCase() === d.serialNumber.trim().toLowerCase())) e.serialNumber = 'intake.validation.serialExists';
   if (!d.model.trim()) e.model = 'financial.validation.modelRequired';

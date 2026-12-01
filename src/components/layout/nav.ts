@@ -1,5 +1,6 @@
 import { Building2, Camera, CalendarRange, ClipboardList, Database, FolderKanban, Globe2, LineChart, Timer, Truck, Users, type LucideIcon } from 'lucide-react';
 import type { RoutePath } from '@/app/router';
+import { isModuleOn, routeEnabled, type ModuleCheck } from '@/app/modules';
 import type { TranslationKey } from '@/i18n/types';
 import type { UserRole } from '@/types/models';
 
@@ -46,17 +47,20 @@ const FINANCE: NavSection = {
  * Menu por prioridade de cada perfil: a Logística trabalha em Compras (vem primeiro e é a tela inicial);
  * Office e Master começam pela Operação (cronograma, projetos, horas). Financeiro por último (consulta mensal).
  */
-export function navSections(role: UserRole | undefined): NavSection[] {
-  return role === 'logistics' ? [PURCHASING, OPERATIONS, FINANCE] : [OPERATIONS, PURCHASING, FINANCE];
+export function navSections(role: UserRole | undefined, on: ModuleCheck): NavSection[] {
+  const order = role === 'logistics' ? [PURCHASING, OPERATIONS, FINANCE] : [OPERATIONS, PURCHASING, FINANCE];
+  // Módulos desligados somem do menu; seção vazia também.
+  return order.map((s) => ({ ...s, items: s.items.filter((i) => routeEnabled(i.path, on)) })).filter((s) => s.items.length > 0);
 }
 
 /** Tela inicial depois do login. */
-export const homeRoute = (role: UserRole | undefined): RoutePath => (role === 'logistics' ? '/purchase-orders' : '/calendar');
+export const homeRoute = (role: UserRole | undefined): RoutePath => (role === 'logistics' && isModuleOn('purchasing') ? '/purchase-orders' : '/calendar');
 
 /** Todas as páginas do menu principal (ex.: "quem está online" mostra o nome da página). */
 export const NAV_ITEMS: NavItem[] = [OPERATIONS, PURCHASING, FINANCE].flatMap((s) => s.items);
 
 /** Rodapé da barra lateral: cadastros e manutenção (junto do tema escuro). */
+export const footerItems = (on: ModuleCheck): NavItem[] => NAV_FOOTER.filter((i) => routeEnabled(i.path, on));
 export const NAV_FOOTER: NavItem[] = [
   { path: '/employees', labelKey: 'app.nav.employees', icon: Users },
   { path: '/customers', labelKey: 'app.nav.customers', icon: Building2 },

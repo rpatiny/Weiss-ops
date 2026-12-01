@@ -476,6 +476,15 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
 - **Ficha do projeto: um botão para destravar** (`ProtectedGroup` / `ProtectedUnlockButton` em `ProtectedInput.tsx`): dentro do grupo os
   campos travados não têm botão próprio; "Edit locked fields" no rodapé pede UMA confirmação e libera todos (nº, cliente, spindle, PO do
   cliente, cotação); "Lock again" trava de novo. Outras telas (spindle, cliente) seguem com o botão por campo.
+- **Módulos liga/desliga (01/12/2026)** (`app/modules.ts`, `settings/ModulesSection.tsx`, só Master em Data & Backup → **Modules**;
+  guardado em `meta.settings.modules`, compartilhado no modo nuvem). Núcleo sempre ligado: Schedule & Routes, Projects, Employees,
+  Settings e TV. Opcionais (**padrão = desligados**, foco atual só na agenda): `timesheet` (Workshop hours + `#/clock` + horas
+  previstas/Planning help + PIN do ponto), `purchasing` (POs + aba Materiais + indicador de materiais no Gantt + KPIs de materiais),
+  `shopfloor` (`#/shopfloor`, `#/shop-request`), `extensions`, `dispatch`, `financial` (Hub, Quotation/PO do cliente/spindle na ficha,
+  Receive unit, etapas), `customers` (desligado ⇒ cliente do projeto em texto livre, sem exigir cadastro), `portal`. Desligado = some do
+  menu (`navSections(role, on)`/`footerItems`), a rota mostra `ModuleOff` (públicas: "não está em uso"), as seções somem das fichas,
+  o tour pula os passos (`module` em `ALL_STEPS`). `#/shop` vale se ponto OU pedido de material estiver ligado. **Nada é apagado.**
+  Ao criar algo novo ligado a um módulo: use `useModules()` (UI) / `isModuleOn()` (domínio).
 - **Navegação** (`components/layout/nav.ts`): menu em seções por prioridade do perfil (`navSections`) — **Operations**
   (Schedule & Routes, Projects, Workshop hours) · **Purchasing** (Purchase Orders, Shop floor requests, Extensions) ·
   **Finance** (Financial Hub). Logística vê Purchasing primeiro e entra em `/purchase-orders` (`homeRoute`, aplicado no login

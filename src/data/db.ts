@@ -77,6 +77,8 @@ export interface WorkshopSettings {
   marginPct: number;
   /** Horas de trabalho por dia (sugestão de duração na agenda). */
   hoursPerDay: number;
+  /** Módulos opcionais ligados (`app/modules.ts`); ausente = desligado. */
+  modules?: Partial<Record<string, boolean>>;
 }
 export const DEFAULT_SETTINGS: WorkshopSettings = { labourRate: 85, marginPct: 25, hoursPerDay: 7.5 };
 

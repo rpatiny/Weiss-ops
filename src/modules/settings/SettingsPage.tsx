@@ -1,4 +1,6 @@
 import { WorkshopRatesSection } from './WorkshopRatesSection';
+import { ModulesSection } from './ModulesSection';
+import { useModules } from '@/app/modules';
 import { useState } from 'react';
 import { Boxes, Building2, History, Camera, Images, FileInput, Globe2, ListOrdered, Timer, UserCog, CalendarRange, ClipboardList, Cog, Truck, Database, FolderKanban, Palmtree, RotateCcw, Trash2, TrendingUp, Users, type LucideIcon } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
@@ -55,6 +57,7 @@ export function SettingsPage() {
   const { t } = useI18n();
   const [confirm, setConfirm] = useState<'reset' | 'clear' | null>(null);
   const allowed = useCan();
+  const on = useModules();
   const me = useCurrentUser();
   // Re-renderiza após reset/limpeza (meta muda junto com as coleções).
   useCollection('employees');
@@ -76,6 +79,7 @@ export function SettingsPage() {
       <PageHeader icon={Database} title={t('settings.title')} description={CLOUD ? t('cloud.mode') : t('settings.description')} />
 
       <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
+        {allowed('data.manage') && <ModulesSection />}
         <section className="card p-5">
           <h2 className="mb-1 font-semibold text-slate-900 dark:text-white">{t('settings.storedTitle')}</h2>
           <p className="mb-4 text-sm text-slate-500">
@@ -89,7 +93,7 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {allowed('financial.edit') && <WorkshopRatesSection />}
+        {allowed('financial.edit') && (on('financial') || on('timesheet')) && <WorkshopRatesSection />}
 
         {allowed('data.manage') && (
         <section className="card p-5">

@@ -1,3 +1,4 @@
+import { isModuleOn } from '@/app/modules';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { ExternalLink, FolderKanban, Save, Trash2 } from 'lucide-react';
 import { navigate } from '@/app/router';
@@ -77,7 +78,7 @@ export function SpindleDrawer({ open, spindleId, onClose }: { open: boolean; spi
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const errs = validateSpindle(d, spindles, spindleId);
-    if (!errs.customer && !findClientByName(d.customer, clients)) errs.customer = 'clients.validation.notRegistered';
+    if (!errs.customer && isModuleOn('customers') && !findClientByName(d.customer, clients)) errs.customer = 'clients.validation.notRegistered';
     setErrors(errs);
     if (Object.keys(errs).length) return;
     spindleService.save(d, spindleId);

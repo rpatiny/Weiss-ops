@@ -17,6 +17,8 @@ import { CustomersPage } from '@/modules/customers/CustomersPage';
 import { CustomerPortalPage } from '@/modules/portal/CustomerPortalPage';
 import { TimesheetPage } from '@/modules/timesheet/TimesheetPage';
 import { lazy, Suspense } from 'react';
+import { routeEnabled, useModules } from '@/app/modules';
+import { ModuleOff } from '@/components/layout/ModuleOff';
 
 // Hub Financeiro (recharts) carregado sob demanda para manter o pacote inicial leve.
 const FinancialPage = lazy(() => import('@/modules/financial/FinancialPage').then((m) => ({ default: m.FinancialPage })));
@@ -64,6 +66,18 @@ function Page({ path }: { path: RoutePath }) {
 export default function App() {
   const { path } = useRoute();
   const user = useCurrentUser();
+  const on = useModules();
+  // Módulo desligado (Settings → Modules): telas públicas mostram o aviso sem login; as internas, dentro do menu.
+  if (!routeEnabled(path, on)) {
+    const standalone = path === '/clock' || path === '/shop' || path === '/shop-request' || path === '/portal';
+    if (standalone) return <ModuleOff standalone />;
+    if (!user) return <LoginScreen revealMaster={false} />;
+    return (
+      <Layout>
+        <ModuleOff />
+      </Layout>
+    );
+  }
   // Ponto da oficina (QR code): tela própria, sem login no app.
   if (path === '/clock') return <ClockPage />;
   // Tela da TV da oficina: só leitura, sem login.
