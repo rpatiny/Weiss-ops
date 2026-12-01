@@ -457,6 +457,13 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
   (montador ou ficha; lista "Quote versions" na ficha). **Hub Financeiro lê a cotação do projeto** (`financeUnits`: spindle recebe a cotação do
   seu projeto; projetos com cotação e sem spindle entram como unidades "virtuais" que abrem o projeto). `updateProject` preserva do banco os
   campos cuidados por outras telas (dispatch, quoteBuild, quoteHistory, portalToken, archived) — a ficha pode estar aberta com cópia antiga.
+- **Etapa 4 do roadmap — Ajuda no planejamento (01/12/2026)** (`domain/planning.ts`): `remainingForecastHours` (horas previstas das fases
+  não concluídas; só avaliação enquanto não houver aprovação) ÷ horas por dia (Settings → Workshop rates) = `suggestedDays`; `partsEta` =
+  previsão mais tarde das linhas de PO em aberto (+ peças ainda sem PO); `earliestStart` = hoje ou ETA das peças, em dia útil. Aba **Team**
+  da ficha: caixa "Planning help" com horas → dias, ETA das peças, aviso vermelho se a produção está agendada antes das peças e
+  **Use suggestion** (preenche início/fim). Arrastar um projeto na agenda usa a duração sugerida (sem previsão: 5 dias) e avisa (toast) se a
+  produção começa antes da ETA. Workshop hours ganhou a aba **Forecast vs actual** (`forecastVsActual`/`phaseAccuracy`): por serviço
+  (previsto, real, variação; em andamento = % usado) e precisão média por fase nos concluídos (inclui arquivados).
 - **Tour guiado / Help (01/12/2026)** (`components/tour/Tour.tsx`): interruptor **Help** no topo de todas as telas (`HelpToggle`,
   também "Guided tour" no rodapé do menu) liga/desliga 12 cartões flutuantes que seguem o fluxo (chegada → etapas → card → agenda →
   ponto/QR → cotação/aprovação → compras → logística → produção). Cada passo navega para a tela e destaca `[data-tour="…"]` (recorte

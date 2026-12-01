@@ -9,6 +9,8 @@ import { useToast } from '@/components/ui/Toast';
 import { repos } from '@/data/db';
 import { useCollection } from '@/data/hooks';
 import { jobProgress, jobStage } from '@/domain/timeTracking';
+import { partsEta, remainingForecastHours, suggestedDays } from '@/domain/planning';
+import { useWorkshopSettings } from '@/data/hooks';
 import { enumLabel, enumValues } from '@/domain/labels';
 import {
   checkPlacement,
@@ -163,6 +165,7 @@ export function SchedulePage() {
 
   // Etapa do serviço (Recebido → Avaliação → … → Em produção) na dica de cada barra.
   const allPhases = useCollection('workPhases');
+  const settings = useWorkshopSettings();
   const allEntries = useCollection('timeEntries');
   const stageLabel = useMemo(() => new Map(projects.map((p) => [p.id, enumLabel(t, 'jobStage', jobStage(p, allPhases, allEntries))])), [projects, allPhases, allEntries, t]);
 
@@ -173,8 +176,11 @@ export function SchedulePage() {
     const emp = employees.find((e) => e.id === employeeId);
     if (!p || !emp) return;
     const start = snapForward(date);
+    // Duração sugerida pelas horas previstas restantes (÷ horas por dia); sem previsão, 5 dias úteis.
+    const plan = remainingForecastHours(p, allPhases, allEntries);
+    const maxLen = plan.hours > 0 ? suggestedDays(plan.hours, settings.hoursPerDay) : 5;
     let lastErr: ReturnType<typeof checkPlacement> = null;
-    for (let len = 4; len >= 0; len--) {
+    for (let len = maxLen - 1; len >= 0; len--) {
       const end = addBusinessDays(start, len);
       const err = checkPlacement(emp, start, end, absences, undefined, { projectId, assignments });
       if (err) {
@@ -183,6 +189,9 @@ export function SchedulePage() {
       }
       scheduleService.addAssignment(projectId, { employeeId, startDate: start, endDate: end });
       toast.success(t('calendar.assign.done', { number: p.projectNumber, employee: emp.name, days: len + 1 }));
+      // Produção antes de as peças chegarem: avisa (não bloqueia).
+      const eta = partsEta(p, new Map(purchaseOrders.map((x) => [x.id, x]))).eta;
+      if (plan.scope === 'production' && eta && start < eta) toast.info(t('planning.startsBeforeParts', { date: formatDate(eta) }));
       setChooser(null);
       return;
     }

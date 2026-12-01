@@ -22,14 +22,15 @@ import { usePersistentState } from '@/lib/usePersistentState';
 import { ExportHoursActions } from './HoursReportButton';
 import { ByProjectTab, isProjectFilter, type ProjectFilter } from './ByProjectTab';
 import { FlowFlag } from './Flags';
+import { ForecastTab } from './ForecastTab';
 import type { TimeEntry, WorkPhase } from '@/types/models';
 
 /**
  * 3 abas por pergunta: **By project** (padrão — o engenheiro muda, o projeto fica), **Live** (agora + o que corrigir),
  * **Timesheet** (horas por pessoa). Ajustes (equipe & PINs, fases, QR code) ficam no botão Settings.
  */
-type Tab = 'projects' | 'live' | 'entries';
-const TABS: Tab[] = ['projects', 'live', 'entries'];
+type Tab = 'projects' | 'live' | 'entries' | 'forecast';
+const TABS: Tab[] = ['projects', 'live', 'entries', 'forecast'];
 const isTab = (v: unknown): v is Tab => TABS.includes(v as Tab);
 type SettingsTab = 'team' | 'phases' | 'qr';
 const SETTINGS_TABS: SettingsTab[] = ['team', 'phases', 'qr'];
@@ -121,6 +122,7 @@ export function TimesheetPage() {
 
       {tab === 'projects' && <ByProjectTab filter={projectFilter} setFilter={setProjectFilter} onEditEntry={setEditing} actions={<ExportHoursActions only="projects" />} />}
       {tab === 'live' && <NowTab />}
+      {tab === 'forecast' && <ForecastTab />}
       {tab === 'entries' && (
         <>
           <div className="mb-3 flex justify-end">

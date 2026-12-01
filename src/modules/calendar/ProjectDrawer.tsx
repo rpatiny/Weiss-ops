@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
-import { AlertTriangle, Calculator, Check, ExternalLink, Lock, Plus, Save, Trash2, UserPlus } from 'lucide-react';
+import { AlertTriangle, Calculator, Lightbulb, Check, ExternalLink, Lock, Plus, Save, Trash2, UserPlus } from 'lucide-react';
 import { navigate } from '@/app/router';
 import { useCan } from '@/app/session';
 import { Button } from '@/components/ui/Button';
@@ -12,7 +12,8 @@ import { DeliverTo } from '@/modules/customers/CustomersPage';
 import { APP_CONFIG } from '@/lib/config';
 import { Avatar } from '@/components/ui/misc';
 import { useToast } from '@/components/ui/Toast';
-import { useCollection } from '@/data/hooks';
+import { useCollection, useWorkshopSettings } from '@/data/hooks';
+import { earliestStart, partsEta, remainingForecastHours, suggestedDays } from '@/domain/planning';
 import { enumLabel, enumOptions, serviceTypeLabel } from '@/domain/labels';
 import { QuoteBuilderDrawer } from './QuoteBuilderDrawer';
 import { formatCurrency } from '@/lib/format';
@@ -663,6 +664,7 @@ function TeamTab({
         </ul>
       )}
 
+      <PlanningHint projectId={projectId} onUse={(startDate, endDate) => setAdd((a) => ({ ...a, startDate, endDate }))} />
       <div className="space-y-3 rounded-lg border border-dashed border-slate-300 p-3 dark:border-slate-700">
         <p className="flex items-center gap-2 text-sm font-semibold">
           <UserPlus className="size-4 text-slate-400" /> {t('calendar.project.addAssignment')}
@@ -682,6 +684,54 @@ function TeamTab({
             <Lock className="size-4" /> {error}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+/** Etapa 4: quantos dias o serviço precisa (horas previstas ÷ horas/dia) e quando pode começar (chegada das peças). */
+function PlanningHint({ projectId, onUse }: { projectId: string; onUse: (start: string, end: string) => void }) {
+  const { t } = useI18n();
+  const settings = useWorkshopSettings();
+  const project = useCollection('projects').find((p) => p.id === projectId);
+  const phases = useCollection('workPhases');
+  const entries = useCollection('timeEntries');
+  const pos = useCollection('purchaseOrders');
+  const assignments = useCollection('assignments');
+  if (!project) return null;
+  const poById = new Map(pos.map((p) => [p.id, p]));
+  const { hours, scope } = remainingForecastHours(project, phases, entries);
+  const parts = partsEta(project, poById);
+  const start = scope === 'production' ? earliestStart(project, poById) : snapForward(todayISO());
+  const days = suggestedDays(hours, settings.hoursPerDay);
+  const end = addBusinessDays(start, days - 1);
+  const early = scope === 'production' && parts.eta ? assignments.filter((a) => a.projectId === projectId && a.endDate >= todayISO() && a.startDate < parts.eta!) : [];
+  return (
+    <div className="space-y-2 rounded-lg border border-blue-200 bg-blue-50/60 p-3 text-sm dark:border-blue-900 dark:bg-blue-950/20">
+      <p className="flex items-center gap-2 font-semibold text-blue-900 dark:text-blue-200">
+        <Lightbulb className="size-4" /> {t('planning.title')}
+      </p>
+      {hours > 0 ? (
+        <p>{t(scope === 'production' ? 'planning.hoursProduction' : 'planning.hoursAssessment', { h: hours, days, perDay: settings.hoursPerDay })}</p>
+      ) : (
+        <p className="text-slate-500">{t('planning.noForecast')}</p>
+      )}
+      {scope === 'production' && (
+        <p>
+          {parts.eta ? t('planning.eta', { date: formatDate(parts.eta) }) : t('planning.noEta')}
+          {parts.unordered > 0 && <span className="text-amber-700 dark:text-amber-400"> · {t('planning.unordered', { count: parts.unordered })}</span>}
+        </p>
+      )}
+      {early.length > 0 && (
+        <p className="flex items-center gap-1.5 font-medium text-red-700 dark:text-red-400">
+          <AlertTriangle className="size-4 shrink-0" /> {t('planning.startsBeforeParts', { date: formatDate(parts.eta!) })}
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-slate-600 dark:text-slate-300">{t('planning.suggestion', { start: formatDate(start), end: formatDate(end), days })}</span>
+        <Button size="sm" onClick={() => onUse(start, end)}>
+          {t('planning.use')}
+        </Button>
       </div>
     </div>
   );
