@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { ArrowLeft, Check, CheckCheck, CalendarX, Clock3, CloudCheck, CloudOff, Delete, Loader2, Lock, LogOut, Pause, Play, Search, TriangleAlert, Trophy } from 'lucide-react';
+import { ArrowLeftRight, ShieldQuestion, X, ArrowLeft, Check, CheckCheck, CalendarX, Clock3, CloudCheck, CloudOff, Delete, Loader2, Lock, LogOut, Pause, Play, TriangleAlert, Trophy } from 'lucide-react';
 import { DisclaimerStrip } from '@/components/layout/Disclaimer';
 import { BrandLogo } from '@/components/layout/BrandLogo';
 import { Avatar } from '@/components/ui/misc';
@@ -195,7 +195,9 @@ function HomeStep({ employee, pin, onDone, onExit }: { employee: Employee; pin: 
   const assignments = useCollection('assignments');
   const employees = useCollection('employees');
   const [pickedId, setPickedId] = useState('');
-  const [query, setQuery] = useState('');
+  const [confirmId, setConfirmId] = useState<string | null>(null);
+  const [showOthers, setShowOthers] = useState(false);
+  const [query] = useState('');
   const [confirming, setConfirming] = useState(false);
   // Relatório do cliente: fotos + nota opcionais ao concluir a fase (vão para revisão do Office).
   const [photos, setPhotos] = useState<string[]>([]);
@@ -363,12 +365,16 @@ function HomeStep({ employee, pin, onDone, onExit }: { employee: Employee; pin: 
 
   // ── Livre: escolher o próximo serviço ──
   const picked = mine.find(({ p }) => p.id === pickedId);
+  const confirmProject = mine.find(({ p }) => p.id === confirmId);
   const projectBtn = ({ p, prog }: (typeof mine)[number]) => {
     const busy = [...new Set(entries.filter((e) => e.projectId === p.id && e.employeeId !== employee.id && !e.end && !needsReview(e)).map((e) => empName(e.employeeId)))].filter(Boolean);
     return (
       <li key={p.id} className="min-w-0">
         <button
-          onClick={() => setPickedId(p.id)}
+          onClick={() => {
+            setPickedId(p.id);
+            setShowOthers(false);
+          }}
           aria-pressed={pickedId === p.id}
           // Uma pessoa por projeto: com alguém trabalhando nele agora, não dá para escolher.
           disabled={busy.length > 0}
@@ -390,37 +396,92 @@ function HomeStep({ employee, pin, onDone, onExit }: { employee: Employee; pin: 
     );
   };
 
+  // Segurança: o projeto do dia vem em destaque e só inicia depois de "Tem certeza de que este é o seu projeto?".
+  const current = picked ?? mine[0];
+  const others = mine.filter(({ p }) => p.id !== current?.p.id);
+  const bigCard = (x: (typeof mine)[number]) => (
+    <div className="rounded-2xl border-2 border-green-600 bg-white p-4 shadow-sm dark:bg-slate-900">
+      <div className="flex items-start gap-3">
+        <span className="mt-1 h-12 w-2 shrink-0 rounded-full" style={{ backgroundColor: x.p.color }} />
+        <div className="min-w-0 flex-1">
+          <p className="font-mono text-2xl font-bold tracking-wide text-slate-900 dark:text-white">{x.p.projectNumber}</p>
+          <p className="truncate text-lg font-semibold text-slate-800 dark:text-slate-100">{x.p.customer}</p>
+          {x.p.description && <p className="text-sm text-slate-600 dark:text-slate-300">{x.p.description}</p>}
+          {x.p.spindleRef && <p className="mt-1 text-sm text-slate-500">{t('clock.confirm.spindle', { ref: x.p.spindleRef })}</p>}
+          <p className="mt-1 text-xs text-slate-500">
+            {t('clock.progress', { done: x.prog.done, total: x.prog.total })} · {t('clock.startsAt', { phase: x.prog.next?.name ?? '' })}
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       {header}
       {errorBox}
-      <h2 className="text-base font-semibold text-slate-900 dark:text-white">{t('clock.pickTitle')}</h2>
-      <p className="mb-3 text-sm text-slate-500">{t('clock.pickHint')}</p>
-      <label className="relative mb-2 block">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-slate-400" />
-        <input className="input h-11 pl-9 text-base" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('clock.searchProject')} aria-label={t('clock.searchProject')} />
-      </label>
-      {mine.length > 0 && (
+      {!current ? (
+        <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
+          <CalendarX className="size-5 shrink-0" /> {t('clock.notScheduledToday')}
+        </p>
+      ) : (
         <>
-          <p className="mt-2 mb-1 text-xs text-slate-500">{t('clock.yourProjects')}</p>
-          <ul className="grid grid-cols-1 gap-2 p-0.5">{mine.map(projectBtn)}</ul>
+          <h2 className="mb-2 text-base font-semibold text-slate-900 dark:text-white">{t('clock.confirm.yourProject')}</h2>
+          {bigCard(current)}
+          <button
+            onClick={() => setConfirmId(current.p.id)}
+            className="mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-green-600 text-lg font-semibold text-white shadow-lg active:scale-[0.99]"
+          >
+            <Play className="size-5 fill-current" /> {current.prog.next ? t('clock.startPhase', { phase: current.prog.next.name }) : t('clock.start')}
+          </button>
+          {others.length > 0 && (
+            <>
+              <button
+                onClick={() => setShowOthers(!showOthers)}
+                aria-expanded={showOthers}
+                className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border-2 border-slate-300 font-semibold text-slate-700 dark:border-slate-700 dark:text-slate-200"
+              >
+                <ArrowLeftRight className="size-5" /> {t('clock.confirm.chooseAnother', { count: others.length })}
+              </button>
+              {showOthers && (
+                <>
+                  <p className="mt-3 mb-1 text-xs text-slate-500">{t('clock.yourProjects')}</p>
+                  <ul className="grid grid-cols-1 gap-2 p-0.5">{others.map(projectBtn)}</ul>
+                </>
+              )}
+            </>
+          )}
+          <p className="mt-4 flex gap-2 text-xs text-slate-500">
+            <Lock className="size-4 shrink-0" /> {t('clock.pickHint')}
+          </p>
         </>
       )}
-      {mine.length === 0 && (
-        <p className="flex gap-2 rounded-xl bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-500/10 dark:text-amber-200">
-          <CalendarX className="size-5 shrink-0" /> {query.trim() ? t('clock.noProjects') : t('clock.notScheduledToday')}
-        </p>
+
+      {/* "Tem certeza de que este é o seu projeto?" — só depois disso o relógio liga. */}
+      {confirmProject && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/60 p-3 sm:items-center" role="dialog" aria-modal="true" aria-labelledby="clock-confirm-title">
+          <div className="w-full max-w-md rounded-2xl bg-slate-100 p-4 shadow-2xl dark:bg-slate-950">
+            <p id="clock-confirm-title" className="mb-3 flex items-center gap-2 text-xl font-bold text-slate-900 dark:text-white">
+              <ShieldQuestion className="size-6 text-amber-500" /> {t('clock.confirm.title')}
+            </p>
+            {bigCard(confirmProject)}
+            <p className="mt-3 text-sm text-slate-600 dark:text-slate-300">{t('clock.confirm.hint')}</p>
+            <button
+              onClick={() => {
+                const id = confirmProject.p.id;
+                setConfirmId(null);
+                start(id);
+              }}
+              className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-green-600 text-lg font-semibold text-white active:scale-[0.99]"
+            >
+              <Check className="size-6" strokeWidth={3} /> {t('clock.confirm.yes', { phase: confirmProject.prog.next?.name ?? '' })}
+            </button>
+            <button onClick={() => setConfirmId(null)} className="mt-2 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-slate-200 font-semibold text-slate-800 dark:bg-slate-800 dark:text-slate-100">
+              <X className="size-5" /> {t('clock.confirm.no')}
+            </button>
+          </div>
+        </div>
       )}
-      <button
-        onClick={() => picked && start(picked.p.id)}
-        disabled={!picked}
-        className={cn(
-          'mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-xl bg-green-600 text-lg font-semibold text-white shadow-lg active:scale-[0.99] disabled:bg-slate-300 disabled:text-slate-500 disabled:shadow-none dark:disabled:bg-slate-800',
-          picked && 'sticky bottom-3 z-10',
-        )}
-      >
-        <Play className="size-5 fill-current" /> {picked?.prog.next ? t('clock.startPhase', { phase: picked.prog.next.name }) : t('clock.start')}
-      </button>
     </>
   );
 }

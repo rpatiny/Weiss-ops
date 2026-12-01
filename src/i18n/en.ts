@@ -532,6 +532,7 @@ export const en: Dictionary = {
   },
 
   clock: {
+    confirm: { yourProject: 'Your project today', title: 'Is this your project?', hint: 'Only start if this is the job you are working on now. If not, go back and choose the right project — or ask the office to fix the schedule.', yes: 'Yes, it is mine — start {phase}', no: 'No, go back', chooseAnother: 'Not this one? Choose another project ({count}) || Not this one? Choose another project ({count})', spindle: 'Spindle / motor: {ref}' },
     notScheduledToday: 'No project is scheduled for you today. Ask the office to add you in Schedule & Routes.',
     sync: { saving: 'Sending to the system…', saved: 'Saved to the system', offline: 'No connection: kept on this phone — it will be sent automatically when the network is back' },
     reportTitle: 'Customer report (optional)',

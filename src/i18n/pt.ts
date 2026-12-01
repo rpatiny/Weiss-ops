@@ -535,6 +535,7 @@ export const pt = {
   },
 
   clock: {
+    confirm: { yourProject: 'Seu projeto de hoje', title: 'Este é o seu projeto?', hint: 'Só inicie se este for o serviço em que você vai trabalhar agora. Se não for, volte e escolha o projeto certo — ou peça ao escritório para corrigir a agenda.', yes: 'Sim, é meu — iniciar {phase}', no: 'Não, voltar', chooseAnother: 'Não é este? Escolher outro projeto ({count}) || Não é este? Escolher outro projeto ({count})', spindle: 'Spindle / motor: {ref}' },
     notScheduledToday: 'Nenhum projeto agendado para você hoje. Peça ao escritório para incluir você em Agenda & Rotas.',
     sync: { saving: 'Enviando para o sistema…', saved: 'Salvo no sistema', offline: 'Sem conexão: guardado neste celular — será enviado sozinho quando a rede voltar' },
     reportTitle: 'Relatório do cliente (opcional)',

@@ -532,6 +532,7 @@ export const de: Dictionary = {
   },
 
   clock: {
+    confirm: { yourProject: 'Ihr Projekt heute', title: 'Ist das Ihr Projekt?', hint: 'Nur starten, wenn Sie jetzt an diesem Auftrag arbeiten. Wenn nicht, zurück und das richtige Projekt wählen — oder das Büro bitten, den Plan zu korrigieren.', yes: 'Ja, es ist meins — {phase} starten', no: 'Nein, zurück', chooseAnother: 'Nicht dieses? Anderes Projekt wählen ({count}) || Nicht dieses? Anderes Projekt wählen ({count})', spindle: 'Spindel / Motor: {ref}' },
     notScheduledToday: 'Heute ist kein Projekt für Sie eingeplant. Bitten Sie das Büro, Sie in Einsatzplan & Routen einzutragen.',
     sync: { saving: 'Wird an das System gesendet…', saved: 'Im System gespeichert', offline: 'Keine Verbindung: auf diesem Handy gespeichert — wird automatisch gesendet, sobald das Netz zurück ist' },
     reportTitle: 'Kundenbericht (optional)',

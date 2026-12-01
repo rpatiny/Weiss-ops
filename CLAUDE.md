@@ -351,6 +351,9 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
     naquele dia ou cria a alocação daquele dia.
   - **QR do chão de fábrica visível no topo de Workshop hours** (`QrPoster compact`: QR pequeno + Print / Download / Open), sem abrir
     Settings (que continua com o cartaz grande).
+  - **"Is this your project?" (01/12/2026):** no ponto, o projeto agendado hoje aparece em destaque ("Your project today", nº grande,
+    cliente, descrição, spindle) com "Start <fase>"; antes de ligar o relógio abre a confirmação "Is this your project?" (Sim, é meu /
+    Não, voltar). Outros projetos do dia ficam atrás de "Not this one? Choose another project".
   - Supervisão pode **Liberar** um técnico de um serviço parado (aba Serviços; grava `released` no último apontamento,
     encerra a fase aberta como pausa) e corrigir "Fase concluída" no apontamento.
   - Aberto desde um dia anterior ou > 12 h ⇒ **para revisar** (nunca fechado com hora inventada); fora dos totais.
