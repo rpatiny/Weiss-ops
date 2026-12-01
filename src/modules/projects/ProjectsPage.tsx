@@ -22,8 +22,10 @@ import {
   Truck,
   type LucideIcon,
   PackageOpen,
+  ExternalLink,
 } from 'lucide-react';
 import { enumLabel } from '@/domain/labels';
+import { trackingLink } from '@/domain/dispatch';
 import { navigate } from '@/app/router';
 import { useCan } from '@/app/session';
 import { Badge, StatusBadge } from '@/components/ui/Badge';
@@ -42,7 +44,7 @@ import { usePurchasingData } from '@/modules/purchasing/usePurchasingData';
 import type { ProjectAssignment } from '@/types/models';
 import { forecastLevel, formatHoursDecimal, formatMinutes, jobProgress, jobStage, JOB_STAGES, totalForecastHours, type JobProgress } from '@/domain/timeTracking';
 import { ReceiveUnitDrawer } from './ReceiveUnitDrawer';
-import type { JobStage } from '@/types/models';
+import type { JobStage, Project } from '@/types/models';
 import { ForecastMeter } from '@/components/ui/ForecastMeter';
 import { HoursReportButton } from '@/modules/timesheet/HoursReportButton';
 import { TypeToConfirm } from '@/components/ui/TypeToConfirm';
@@ -109,14 +111,14 @@ export function ProjectsPage() {
   const stageOf = useMemo(() => new Map(dossiers.map((d) => [d.project.id, jobStage(d.project, workPhases, timeEntries)])), [dossiers, workPhases, timeEntries]);
   const stageCounts = useMemo(() => {
     const c = new Map<JobStage, number>();
-    for (const d of dossiers) if (!d.project.archived && isProjectActive(d.project)) c.set(stageOf.get(d.project.id)!, (c.get(stageOf.get(d.project.id)!) ?? 0) + 1);
+    for (const d of dossiers) if (!d.project.archived && isOpenJob(d.project)) c.set(stageOf.get(d.project.id)!, (c.get(stageOf.get(d.project.id)!) ?? 0) + 1);
     return c;
   }, [dossiers, stageOf]);
   const visible = dossiers.filter((d) => {
     if (d.project.archived) return false;
     if (stageFilter !== 'all' && stageOf.get(d.project.id) !== stageFilter) return false;
-    if (filter === 'active' && !isProjectActive(d.project)) return false;
-    if (filter === 'finished' && isProjectActive(d.project)) return false;
+    if (filter === 'active' && !isOpenJob(d.project)) return false;
+    if (filter === 'finished' && isOpenJob(d.project)) return false;
     return !q || dossierSearchText(d).includes(q);
   });
 
@@ -216,6 +218,9 @@ export function ProjectsPage() {
   );
 }
 
+/** Serviço aberto: não cancelado e ainda não entregue (inclui "pronto para despacho" e "em trânsito"). */
+const isOpenJob = (p: Project) => p.status !== 'canceled' && !p.dispatch?.deliveredDate && (isProjectActive(p) || p.status === 'completed');
+
 const PHASE_TONE = { unscheduled: 'slate', scheduled: 'cyan', in_production: 'blue', finished: 'green' } as const;
 
 function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobProgress; stage: JobStage; onOpen: (tab?: ProjectTab) => void }) {
@@ -280,6 +285,17 @@ function ProjectCard({ d, job, stage, onOpen }: { d: ProjectDossier; job: JobPro
               <Muted>{t('projects.noCustomerPO')}</Muted>
             )}
           </Fact>
+          {project.dispatch && (
+            <Fact icon={Truck} label={t('dispatch.card.title')} className="sm:col-span-2">
+              <span className="font-mono">{project.dispatch.deliveryNote}</span> · {project.dispatch.carrier} · {formatDate(project.dispatch.dispatchDate)}
+              {project.dispatch.deliveredDate && <> · ✓ {formatDate(project.dispatch.deliveredDate)}</>}
+              {trackingLink(project.dispatch) && (
+                <a href={trackingLink(project.dispatch)} target="_blank" rel="noopener noreferrer" className="ml-2 inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline dark:text-brand-400">
+                  {t('dispatch.track')} <ExternalLink className="size-3.5" />
+                </a>
+              )}
+            </Fact>
+          )}
           <Fact icon={Hammer} label={t('projects.production')} className="sm:col-span-2">
             {d.start && d.end ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">

@@ -1,3 +1,4 @@
+import { jobStage } from '@/domain/timeTracking';
 import { useMemo } from 'react';
 import { useCurrentUser } from '@/app/session';
 import { useCollection } from '@/data/hooks';
@@ -28,6 +29,18 @@ export function usePendingShopfloor(): number {
   const user = useCurrentUser();
   const list = useCollection('shopfloorRequests');
   return useMemo(() => (!user || user.role === 'office' ? 0 : list.filter((r) => r.status === 'new').length), [user, list]);
+}
+
+/** Serviços com a oficina concluída esperando despacho (para a logística e o master). */
+export function usePendingDispatch(): number {
+  const user = useCurrentUser();
+  const projects = useCollection('projects');
+  const phases = useCollection('workPhases');
+  const entries = useCollection('timeEntries');
+  return useMemo(
+    () => (!user || user.role === 'office' ? 0 : projects.filter((p) => !p.archived && jobStage(p, phases, entries) === 'workshop_done').length),
+    [user, projects, phases, entries],
+  );
 }
 
 /** Atualizações para o cliente aguardando revisão do Office (badge em Projects). */

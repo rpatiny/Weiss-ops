@@ -6,6 +6,7 @@ import { SchedulePage } from '@/modules/calendar/SchedulePage';
 import { EmployeesPage } from '@/modules/employees/EmployeesPage';
 import { PurchaseOrdersPage } from '@/modules/purchasing/PurchaseOrdersPage';
 import { ExtensionsPage } from '@/modules/extensions/ExtensionsPage';
+import { DispatchPage } from '@/modules/dispatch/DispatchPage';
 import { ProjectsPage } from '@/modules/projects/ProjectsPage';
 import { ClockPage } from '@/modules/clock/ClockPage';
 import { TvBoard } from '@/modules/tv/TvBoard';
@@ -49,6 +50,8 @@ function Page({ path }: { path: RoutePath }) {
       return <SchedulePage />;
     case '/extensions':
       return <ExtensionsPage />;
+    case '/dispatch':
+      return <DispatchPage />;
     case '/financial':
       return (
         <Suspense fallback={<div className="card h-64 animate-pulse" />}>

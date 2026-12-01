@@ -31,6 +31,7 @@ const STEPS: TourStep[] = [
   { route: '/purchase-orders', target: 'new-requisition', key: 'requisition' },
   { route: '/purchase-orders', target: 'purchasing-kpis', key: 'logistics' },
   { route: '/timesheet', target: 'hours-by-project', key: 'production' },
+  { route: '/dispatch', target: 'dispatch-tabs', key: 'dispatch' },
   { key: 'finish' },
 ];
 

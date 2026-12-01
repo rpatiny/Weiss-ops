@@ -106,6 +106,8 @@ export function phaseGate(project: Project, phaseId: string, phases: readonly Wo
 /** Etapa do serviço, derivada dos dados (horas do ponto, cotação, PO). */
 export function jobStage(project: Project, phases: readonly WorkPhase[], entries: readonly TimeEntry[]): JobStage {
   if (project.status === 'canceled') return 'canceled';
+  if (project.dispatch?.deliveredDate) return 'delivered';
+  if (project.dispatch?.dispatchDate) return 'dispatched';
   const mine = entries.filter((e) => e.projectId === project.id);
   const progress = jobProgress(project.id, phases, entries);
   if (mine.length && progress.complete) return 'workshop_done';
@@ -124,7 +126,7 @@ export function jobStage(project: Project, phases: readonly WorkPhase[], entries
   }
   return 'received';
 }
-export const JOB_STAGES: JobStage[] = ['received', 'assessment', 'quoting', 'quoted', 'awaiting_po', 'approved', 'in_production', 'workshop_done'];
+export const JOB_STAGES: JobStage[] = ['received', 'assessment', 'quoting', 'quoted', 'awaiting_po', 'approved', 'in_production', 'workshop_done', 'dispatched'];
 
 export const canClock = (e: Employee) => e.status === 'active' && !!e.clockPinHash;
 
@@ -201,8 +203,8 @@ export function syncWorkflowStatus(projectId: string): void {
     // Horas só de AVALIAÇÃO não colocam o projeto "em andamento" — isso é a produção (depois da aprovação).
     const nextStatus = progress.complete ? 'completed' : productionStarted(projectId, phases, all) ? 'in_progress' : undefined;
     if (nextStatus && (project.status === 'planned' || (project.status === 'in_progress' && nextStatus === 'completed')))
-      // Todas as fases concluídas ⇒ projeto concluído e ARQUIVADO (sai das telas de trabalho).
-      repos.projects.update(projectId, nextStatus === 'completed' ? { status: nextStatus, archived: true, archivedAt: new Date().toISOString() } : { status: nextStatus });
+      // Todas as fases concluídas ⇒ oficina pronta: vai para a Logística (Dispatch). Só vai para o ARQUIVO quando for entregue.
+      repos.projects.update(projectId, { status: nextStatus });
   }
   syncSpindleStage(projectId);
 }

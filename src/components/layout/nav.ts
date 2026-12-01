@@ -1,4 +1,4 @@
-import { Building2, Camera, CalendarRange, ClipboardList, Database, FolderKanban, Globe2, LineChart, Timer, Users, type LucideIcon } from 'lucide-react';
+import { Building2, Camera, CalendarRange, ClipboardList, Database, FolderKanban, Globe2, LineChart, Timer, Truck, Users, type LucideIcon } from 'lucide-react';
 import type { RoutePath } from '@/app/router';
 import type { TranslationKey } from '@/i18n/types';
 import type { UserRole } from '@/types/models';
@@ -32,6 +32,7 @@ const PURCHASING: NavSection = {
     { path: '/purchase-orders', labelKey: 'app.nav.purchaseOrders', icon: ClipboardList },
     { path: '/shopfloor', labelKey: 'app.nav.shopfloor', icon: Camera },
     { path: '/extensions', labelKey: 'app.nav.extensions', icon: Globe2 },
+    { path: '/dispatch', labelKey: 'app.nav.dispatch', icon: Truck },
   ],
 };
 

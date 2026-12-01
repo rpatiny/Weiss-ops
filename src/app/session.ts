@@ -30,15 +30,16 @@ export type Permission =
   | 'portal.review' // revisar/aprovar atualizações e links do portal do cliente
   | 'audit.view' // histórico de mudanças por projeto (só Master)
   | 'data.manage' // reset/limpar/backup
-  | 'users.manage';
+  | 'users.manage'
+  | 'dispatch.manage'; // embalagem/despacho (DN, transportador, rastreio, entrega)
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   master: [
     'schedule.edit', 'employees.edit', 'time.manage', 'materials.edit', 'requisition.create', 'requisition.process',
-    'po.edit', 'gr.register', 'catalog.edit', 'suppliers.edit', 'extension.request', 'extension.process', 'financial.edit', 'customers.manage', 'portal.review', 'audit.view', 'data.manage', 'users.manage',
+    'po.edit', 'gr.register', 'catalog.edit', 'suppliers.edit', 'extension.request', 'extension.process', 'financial.edit', 'customers.manage', 'portal.review', 'audit.view', 'data.manage', 'users.manage', 'dispatch.manage',
   ],
   office: ['schedule.edit', 'employees.edit', 'time.manage', 'materials.edit', 'requisition.create', 'extension.request', 'financial.edit', 'customers.manage', 'portal.review'],
-  logistics: ['requisition.process', 'po.edit', 'gr.register', 'catalog.edit', 'suppliers.edit', 'extension.request', 'extension.process'],
+  logistics: ['requisition.process', 'po.edit', 'gr.register', 'catalog.edit', 'suppliers.edit', 'extension.request', 'extension.process', 'dispatch.manage'],
 };
 
 /**

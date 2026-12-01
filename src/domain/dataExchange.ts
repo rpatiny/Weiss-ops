@@ -19,6 +19,7 @@ import { deliveryAddressOf, deliveryContactOf, formatAddress } from './clients';
 
 const label = (key: string) => translate('en-GB', key as TranslationKey);
 import { serviceTypeLabel } from './labels';
+import { trackingLink } from './dispatch';
 const d = (iso?: string) => (iso ? parseISODate(iso) : undefined);
 /** Hora local HH:MM de um instante ISO. */
 const hhmm = (iso: string) => {
@@ -219,6 +220,22 @@ export function buildWorkbookSheets(data: AppDatabase): Record<string, Record<st
         'Delivery phone': deliveryContactOf(c).phone,
         'Delivery instructions': c.deliveryNotes ?? '',
         Incomplete: c.incomplete ? 'Yes' : '',
+      })),
+    Dispatch: data.projects
+      .filter((p) => p.dispatch)
+      .sort((a, b) => a.dispatch!.dispatchDate.localeCompare(b.dispatch!.dispatchDate))
+      .map((p) => ({
+        'Project no.': p.projectNumber,
+        Customer: p.customer,
+        'Customer PO': p.customerPoRef ?? '',
+        'Delivery note': p.dispatch!.deliveryNote,
+        Carrier: p.dispatch!.carrier,
+        'Tracking number': p.dispatch!.trackingNumber ?? '',
+        'Tracking link': trackingLink(p.dispatch) ?? '',
+        'Dispatch date': d(p.dispatch!.dispatchDate),
+        'Packed by': p.dispatch!.packedBy ?? '',
+        'Delivered on': p.dispatch!.deliveredDate ? d(p.dispatch!.deliveredDate) : '',
+        'Received by': p.dispatch!.receivedBy ?? '',
       })),
     Shopfloor_Requests: [...(data.shopfloorRequests ?? [])]
       .sort((a, b) => a.createdAt.localeCompare(b.createdAt))

@@ -347,7 +347,9 @@ export const scheduleService = {
     const prev = repos.projects.getById(id);
     const next = normalizeProjectDraft(draft);
     // Concluído agora ⇒ vai para o arquivo (some das telas).
-    const archive = next.status === 'completed' && prev?.status !== 'completed' ? { archived: true, archivedAt: new Date().toISOString() } : {};
+    // Concluído à mão ⇒ arquivo, exceto quando há uma unidade a devolver (spindle): essa passa antes pelo Despacho.
+    const needsDispatch = !!(next.spindleId ?? prev?.spindleId) && !prev?.dispatch?.deliveredDate;
+    const archive = next.status === 'completed' && prev?.status !== 'completed' && !needsDispatch ? { archived: true, archivedAt: new Date().toISOString() } : {};
     const saved = repos.projects.update(id, { ...next, ...archive });
     // Cotação enviada/aprovada/recusada move o spindle junto (avaliação → cotado → aprovado…).
     syncSpindleStage(id);

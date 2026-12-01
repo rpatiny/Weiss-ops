@@ -64,6 +64,52 @@ interface Meta {
   schemaVersion: number;
   initializedAt: string;
   source: 'demo' | 'empty' | 'import';
+  /** Migrações de uma vez só já aplicadas. */
+  migrations?: string[];
+  /** Parâmetros da oficina (taxa de mão de obra, margem, horas por dia). */
+  settings?: Partial<WorkshopSettings>;
+}
+
+export interface WorkshopSettings {
+  /** Taxa de mão de obra (moeda/hora) usada no montador de cotação. */
+  labourRate: number;
+  /** Margem padrão sobre peças (%). */
+  marginPct: number;
+  /** Horas de trabalho por dia (sugestão de duração na agenda). */
+  hoursPerDay: number;
+}
+export const DEFAULT_SETTINGS: WorkshopSettings = { labourRate: 85, marginPct: 25, hoursPerDay: 7.5 };
+
+const settingsListeners = new Set<() => void>();
+let settingsCache: WorkshopSettings | null = null;
+/** Parâmetros da oficina (guardados junto dos metadados: no modo nuvem, compartilhados). */
+export function getSettings(): WorkshopSettings {
+  return (settingsCache ??= { ...DEFAULT_SETTINGS, ...(readMeta()?.settings ?? {}) });
+}
+export function saveSettings(patch: Partial<WorkshopSettings>): void {
+  const meta = readMeta();
+  if (!meta) return;
+  writeMeta({ ...meta, settings: { ...getSettings(), ...patch } });
+  settingsCache = null;
+  settingsListeners.forEach((l) => l());
+}
+export function subscribeSettings(l: () => void): () => void {
+  settingsListeners.add(l);
+  const un = metaRepo?.subscribe(() => {
+    settingsCache = null;
+    l();
+  });
+  return () => {
+    settingsListeners.delete(l);
+    un?.();
+  };
+}
+/** Executa uma migração só uma vez por base (marca em `meta.migrations`). */
+function once(id: string, fn: () => void): void {
+  const meta = readMeta();
+  if (!meta || meta.migrations?.includes(id)) return;
+  fn();
+  writeMeta({ ...(readMeta() ?? meta), migrations: [...(meta.migrations ?? []), id] });
 }
 
 const META_KEY = 'meta';
@@ -357,9 +403,17 @@ export const db = {
         }
       }
       // Projetos já concluídos vão para o arquivo (uma vez; recuperados têm archived=false e ficam).
-      for (const p of repos.projects.getAll()) if (p.status === 'completed' && p.archived === undefined) repos.projects.update(p.id, { archived: true, archivedAt: new Date().toISOString() });
+      // Uma vez só, e unidades (spindle) ainda não entregues ficam fora: elas passam pelo Despacho.
+      once('archive-completed', () => {
+        for (const p of repos.projects.getAll())
+          if (p.status === 'completed' && p.archived === undefined && (!p.spindleId || p.dispatch?.deliveredDate)) repos.projects.update(p.id, { archived: true, archivedAt: new Date().toISOString() });
+      });
       // Pedidos de compra antigos: fornecedores por item vêm do catálogo (cotação válida vira preço) e da PO já registrada.
       migrateRequisitionSuppliers();
+      // Etapa 2: embalagem deixa de ser fase com horas (vira o Despacho da Logística). Uma vez só: quem reativar, fica.
+      once('packing-off', () => {
+        for (const p of repos.workPhases.getAll()) if (p.active && /pack/i.test(p.name)) repos.workPhases.update(p.id, { active: false });
+      });
       // Fase de avaliação (antes da cotação): sem nenhuma marcada, a primeira fase ativa (desmontagem) passa a ser.
       {
         const phases = repos.workPhases.getAll();

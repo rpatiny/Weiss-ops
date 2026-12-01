@@ -438,6 +438,16 @@ valor ponderado do forecast (`estimatedValue × probability/100`), taxa de aprov
   na tela até entrar), F alterna, cursor some após 3 s parado, Wake Lock mantém a tela acesa. `index.html` injeta
   `public/tv.webmanifest` (display fullscreen, landscape) em `#/tv` — instalar a página como app abre sem barra; demais
   rotas usam `public/app.webmanifest` (standalone).
+- **Etapa 2 do roadmap — Embalagem e despacho (01/12/2026)** (`domain/dispatch.ts`, tela `#/dispatch` = **Dispatch** no grupo Purchasing,
+  contador no menu = prontos para despacho, `dispatch.manage` = Logística/Master; Office só vê). A fase "Packaging & Delivery" saiu das fases
+  com horas (migração única `packing-off` em `meta.migrations`; quem reativar, fica). Concluir a última fase da oficina **não arquiva** mais:
+  o serviço fica `workshop_done` ("Workshop done — ready to dispatch"). `Project.dispatch` (`DispatchInfo`): Delivery Note, transportador,
+  nº e link de rastreio (`trackingLink` monta para DHL/UPS/FedEx/DPD/Royal Mail/Parcelforce/TNT), data, embalado por, notas → etapa
+  `dispatched`; **Mark delivered** (data + recebido por) → `delivered`, projeto arquivado, spindle `delivered` com data e valor faturado
+  inicial = valor da cotação; "Undo delivered" desfaz. Card de Projects mostra o bloco Dispatch com "Track"; Excel ganhou a aba `Dispatch`.
+  Concluir à mão (Office) não arquiva projeto com spindle (passa pelo Despacho); migração `archive-completed` agora roda uma vez só.
+  Filtro "Active" de Projects = serviços abertos (inclui prontos/em trânsito). Meta ganhou `settings` (labour rate, margem, horas/dia —
+  `getSettings`/`saveSettings`) e `migrations` (`once(id, fn)`).
 - **Tour guiado / Help (01/12/2026)** (`components/tour/Tour.tsx`): interruptor **Help** no topo de todas as telas (`HelpToggle`,
   também "Guided tour" no rodapé do menu) liga/desliga 12 cartões flutuantes que seguem o fluxo (chegada → etapas → card → agenda →
   ponto/QR → cotação/aprovação → compras → logística → produção). Cada passo navega para a tela e destaca `[data-tour="…"]` (recorte

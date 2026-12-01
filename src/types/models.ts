@@ -128,6 +128,25 @@ export interface Project {
   quoteStatus?: QuoteStatus;
   /** Cotação já copiada do spindle uma vez (migração). */
   quoteMigrated?: boolean;
+  /** Despacho (Logística): embalado e enviado ao cliente; entregue fecha o serviço. */
+  dispatch?: DispatchInfo;
+}
+
+export interface DispatchInfo {
+  /** Nº da Delivery Note (DN). */
+  deliveryNote: string;
+  carrier: string;
+  trackingNumber?: string;
+  /** Link de rastreio (se vazio, montado pelo transportador + nº de rastreio). */
+  trackingUrl?: string;
+  dispatchDate: ISODate;
+  packedBy?: string;
+  notes?: string;
+  recordedBy: ID;
+  recordedAt: string;
+  deliveredDate?: ISODate;
+  /** Quem recebeu no cliente (assinatura/POD). */
+  receivedBy?: string;
 }
 
 /**
@@ -423,7 +442,7 @@ export interface WorkPhase {
  * Etapa do serviço (derivada — nunca gravada): onde a unidade está no fluxo.
  * received → assessment → quoting → quoted → awaiting_po → approved → in_production → workshop_done (+ declined, canceled).
  */
-export type JobStage = 'received' | 'assessment' | 'quoting' | 'quoted' | 'declined' | 'awaiting_po' | 'approved' | 'in_production' | 'workshop_done' | 'canceled';
+export type JobStage = 'received' | 'assessment' | 'quoting' | 'quoted' | 'declined' | 'awaiting_po' | 'approved' | 'in_production' | 'workshop_done' | 'dispatched' | 'delivered' | 'canceled';
 
 /** Apontamento de horas: check-in/check-out de um colaborador numa fase de um projeto. */
 export interface TimeEntry {

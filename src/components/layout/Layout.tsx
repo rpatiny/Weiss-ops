@@ -3,7 +3,7 @@ import { Compass, Languages, LogOut, Menu, Moon, Sun, X, RotateCw, Smartphone } 
 import { HelpToggle, startTour, TourOverlay } from '@/components/tour/Tour';
 import { logout, useCurrentUser } from '@/app/session';
 import { enumLabel } from '@/domain/labels';
-import { usePendingCounts, usePendingExtensions, usePendingShopfloor, usePendingCustomerUpdates, useRequesterExtensionUpdates, useRequesterRejections, useRequesterUpdates } from './usePendingCounts';
+import { usePendingCounts, usePendingExtensions, usePendingShopfloor, usePendingCustomerUpdates, usePendingDispatch, useRequesterExtensionUpdates, useRequesterRejections, useRequesterUpdates } from './usePendingCounts';
 import { SyncIndicator } from './SyncIndicator';
 import { OnlineButton } from './OnlineButton';
 import { announcePresence } from '@/data/cloud/presence';
@@ -114,6 +114,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
   const pending = usePendingCounts();
   const pendingExt = usePendingExtensions();
   const pendingShopfloor = usePendingShopfloor();
+  const pendingDispatch = usePendingDispatch();
   const pendingReview = usePendingCustomerUpdates();
   const myUpdates = useRequesterUpdates();
   const myExtUpdates = useRequesterExtensionUpdates();
@@ -133,7 +134,7 @@ function SidebarContent({ onNavigate }: { onNavigate: () => void }) {
                 item={item}
                 active={path === item.path}
                 onNavigate={onNavigate}
-                badge={item.path === '/purchase-orders' ? pending : item.path === '/extensions' ? pendingExt : item.path === '/shopfloor' ? pendingShopfloor : item.path === '/projects' ? pendingReview : undefined}
+                badge={item.path === '/purchase-orders' ? pending : item.path === '/extensions' ? pendingExt : item.path === '/shopfloor' ? pendingShopfloor : item.path === '/dispatch' ? pendingDispatch : item.path === '/projects' ? pendingReview : undefined}
                 goodBadge={item.path === '/purchase-orders' ? myUpdates : item.path === '/extensions' ? myExtUpdates : undefined}
                 warnBadge={item.path === '/purchase-orders' ? myRejections.requisitions : item.path === '/extensions' ? myRejections.extensions : undefined}
               />
